@@ -1,0 +1,40 @@
+{
+  "name": "inklamp",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "server"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/src/main.ts",
+    "link": "node server/src/link.ts",
+    "dev:server": "node server/src/dev.ts",
+    "eval:replay": "node eval/run.ts replay",
+    "eval:record": "node eval/run.ts record",
+    "eval:sim:record": "node eval/run.ts record --suite sim",
+    "eval:sim:replay": "node eval/run.ts replay --suite sim",
+    "privacy:check": "node scripts/privacy-check.ts",
+    "build:win": "node scripts/build-portable.ts win-x64",
+    "build:linux": "node scripts/build-portable.ts linux-x64",
+    "build:mac": "node scripts/build-portable.ts darwin-arm64 darwin-x64",
+    "build:app:win": "node scripts/build-app.ts win",
+    "build:app:mac": "node scripts/build-app.ts mac",
+    "test": "node --test \"packages/*/src/**/*.test.ts\" \"server/src/**/*.test.ts\" \"eval/**/*.test.ts\" \"scripts/**/*.test.ts\" \"web/tests/**/*.test.ts\"",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p server --noEmit && tsc -p scripts --noEmit",
+    "e2e": "node --test e2e/journey.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/yazl": "3.3.1",
+    "electron": "45.5.0",
+    "plist": "5.1.2",
+    "resedit": "3.1.1",
+    "typescript": "^7.0.2",
+    "yazl": "3.3.1"
+  }
+}

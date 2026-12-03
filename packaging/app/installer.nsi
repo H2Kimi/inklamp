@@ -1,0 +1,97 @@
+Unicode true
+RequestExecutionLevel user
+Name "${PRODUCT_NAME}"
+OutFile "${OUTPUT}"
+InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
+VIProductVersion "${PACKAGE_VERSION}.0"
+VIAddVersionKey /LANG=2052 "ProductName" "${PRODUCT_NAME}"
+VIAddVersionKey /LANG=2052 "FileDescription" "${PRODUCT_NAME} 安装程序"
+VIAddVersionKey /LANG=2052 "FileVersion" "${PACKAGE_VERSION}.0"
+VIAddVersionKey /LANG=2052 "ProductVersion" "${PACKAGE_VERSION}.0"
+VIAddVersionKey /LANG=2052 "LegalCopyright" "${PRODUCT_NAME}"
+
+!include "MUI2.nsh"
+!include "x64.nsh"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${DESKTOP_ID}"
+!define MUI_ICON "${ICON}"
+!define MUI_UNICON "${ICON}"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${PRODUCT_NAME}.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "打开 ${PRODUCT_NAME}"
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+    MessageBox MB_OK|MB_ICONSTOP "请在 64 位 Windows 上安装 ${PRODUCT_NAME}。"
+    Abort
+  ${EndIf}
+  SetShellVarContext current
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
+FunctionEnd
+
+!macro CheckClosed
+  IfFileExists "$INSTDIR\${PRODUCT_NAME}.exe" 0 closed
+  ; 打开的程序可能已关闭窗口，仍在保存资料。检查程序文件能否写入。
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\${PRODUCT_NAME}.exe", i 0x40000000, i 7, p 0, i 3, i 0x80, p 0) p.r0'
+  IntCmp $0 -1 blocked
+  System::Call 'kernel32::CloseHandle(p r0)'
+  Goto closed
+  blocked:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "请关闭 ${PRODUCT_NAME}，等几秒再试。" /SD IDOK
+    Abort
+  closed:
+!macroend
+
+Section
+  !insertmacro CheckClosed
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  SetCompress off
+  File /oname=inklamp.zip "${PAYLOAD}"
+  SetCompress auto
+  DetailPrint "正在安装 ${PRODUCT_NAME}…"
+  nsisunz::Unzip "$PLUGINSDIR\inklamp.zip" "$LOCALAPPDATA\Programs"
+  Pop $0
+  StrCmp $0 "success" installed
+  MessageBox MB_OK|MB_ICONEXCLAMATION "安装没有完成。请检查电脑空间，再重新打开安装程序。" /SD IDOK
+  SetErrorLevel 2
+  Quit
+  installed:
+  SetOutPath "$INSTDIR"
+  WriteUninstaller "$INSTDIR\卸载.exe"
+  CreateShortcut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\${PRODUCT_NAME}.exe"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}.lnk" "$INSTDIR\${PRODUCT_NAME}.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_NAME}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${PACKAGE_VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${PRODUCT_NAME}.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\卸载.exe"'
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+SectionEnd
+
+Function un.onInit
+  SetShellVarContext current
+  StrCmp $INSTDIR "$LOCALAPPDATA\Programs\${PRODUCT_NAME}" valid
+  MessageBox MB_OK|MB_ICONSTOP "请从 Windows 设置里的「已安装的应用」卸载 ${PRODUCT_NAME}。" /SD IDOK
+  Abort
+  valid:
+FunctionEnd
+
+Section "Uninstall"
+  !insertmacro CheckClosed
+  SetOutPath "$LOCALAPPDATA"
+  Delete "$DESKTOP\${PRODUCT_NAME}.lnk"
+  Delete "$SMPROGRAMS\${PRODUCT_NAME}.lnk"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  RMDir /r "$INSTDIR"
+  MessageBox MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION "要一起删除复习资料、学习进度和本机设置吗？便携版也使用这些资料。" /SD IDNO IDNO keep
+  RMDir /r "$LOCALAPPDATA\${PRODUCT_NAME}"
+  RMDir /r "$APPDATA\${DESKTOP_PROFILE}"
+  keep:
+SectionEnd

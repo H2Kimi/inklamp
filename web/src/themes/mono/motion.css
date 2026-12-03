@@ -1,0 +1,58 @@
+/*
+ * 动画时长与曲线（界面连续性动画改造 · 第 1 条）
+ *
+ * - 展开、收起、移入新位置：快起慢收 ease-emphasized；同屏内部位移：ease-standard。
+ * - 桌面时长取手机的三分之二；触屏（pointer: coarse）用手机时长；键盘触发（html[data-modality=keyboard]）再乘 0.7。
+ * - 系统开启「减弱动态效果」时一律 150ms，只淡入淡出（位移和缩放在 globals.css 里关掉）。
+ *
+ * 组件里写法：class="duration-(--motion-pill) ease-emphasized"；JS 里用 lib/motion.ts 的 motionMs('pill')。
+ */
+@theme static {
+  --ease-emphasized: cubic-bezier(.32, .72, 0, 1);
+  --ease-standard: cubic-bezier(.45, 0, .55, 1);
+}
+
+:root {
+  /* 选中胶囊（标签、分段控件、侧栏） */
+  --motion-pill: 280ms;
+  /* 菜单、抽屉 */
+  --motion-menu: 280ms;
+  /* 页面、面板展开 */
+  --motion-panel: 360ms;
+  /* 列表重排（FLIP） */
+  --motion-list: 300ms;
+  /* 列表依次进入的间隔 */
+  --motion-stagger: 30ms;
+  /* 纯淡入淡出 */
+  --motion-fade: 150ms;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --motion-pill: 420ms;
+    --motion-menu: 420ms;
+    --motion-panel: 560ms;
+    --motion-list: 450ms;
+    --motion-stagger: 40ms;
+  }
+}
+
+:root[data-modality="keyboard"] {
+  --motion-pill: 196ms;
+  --motion-menu: 196ms;
+  --motion-panel: 252ms;
+  --motion-list: 210ms;
+  --motion-stagger: 20ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root[data-modality="keyboard"] {
+    --motion-pill: 150ms;
+    --motion-menu: 150ms;
+    --motion-panel: 150ms;
+    --motion-list: 150ms;
+    --motion-stagger: 0ms;
+    --motion-fade: 150ms;
+  }
+}

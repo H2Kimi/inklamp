@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # 测试不需要 Electron 本体，只装 npm 包
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: web
+      - run: npm run typecheck
+      - run: npx tsc -p tsconfig.app.json --noEmit
+        working-directory: web
+      - run: npx oxlint
+        working-directory: web
+      - name: 公开评测回放
+        run: |
+          node_modules/.bin/tsc -p eval --noEmit
+          npm run eval:replay
+      - name: 模拟学生在新的课堂里再次回放，核对逐轮证据一致
+        run: |
+          sha256sum .data/m3j-sim-reports/replay.json > .data/m3j-sim-reports/replay.sha256
+          npm run eval:sim:replay
+          sha256sum -c .data/m3j-sim-reports/replay.sha256
+      # 依赖私有试卷（fixtures/private）的测试在这里会自动跳过
+      - run: npm test
+      - run: npm run build
+        working-directory: web
+      - name: 用真实浏览器走完学生复习流程
+        env:
+          E2E_REQUIRE_BROWSER: '1'
+          E2E_WEB_DIST: web/dist
+        run: |
+          export E2E_CHROMIUM="$(command -v google-chrome)"
+          test -x "$E2E_CHROMIUM"
+          export E2E_PLAYWRIGHT_DIR="$RUNNER_TEMP/inklamp-browser"
+          npm install --prefix "$E2E_PLAYWRIGHT_DIR" --no-package-lock --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+          node_modules/.bin/tsc -p e2e --noEmit
+          node --test e2e/journey.test.ts

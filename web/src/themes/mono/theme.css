@@ -1,0 +1,63 @@
+/* 一套语义色用于页面、弹层、手机和纸面预览。浅色 B：暖纸和墨蓝。 */
+:root, .light, .default, [data-theme="light"], [data-theme="default"] {
+  color-scheme: light;
+  --background: oklch(97.61% 0.0041 91.45);
+  --foreground: oklch(20.5% 0 0);
+  --card: white;
+  --popover: var(--card);
+  --muted: oklch(95.5% 0.005 91);
+  --muted-foreground: oklch(48% 0.004 91);
+  --secondary: oklch(94% 0.006 91);
+  --border: oklch(89% 0.006 91);
+  --primary: oklch(20.5% 0 0);
+  --primary-foreground: oklch(99% 0 0);
+  --brand: oklch(44% 0.12 262);
+  --brand-foreground: white;
+  --destructive: oklch(52% 0.20 27);
+  --destructive-foreground: white;
+  --warning: oklch(78% 0.13 98);
+  --action-bar-shadow: 0 2px 8px rgb(0 0 0 / 6%), 0 -6px 12px rgb(0 0 0 / 3%), 0 14px 28px rgb(0 0 0 / 8%);
+  --ring: oklch(60% 0.004 91);
+}
+
+/* 深色 A：暖暗底和琥珀金。 */
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(20% 0.005 75);
+  --foreground: oklch(98.5% 0 0);
+  --card: oklch(24.5% 0.005 75);
+  --popover: var(--card);
+  --muted: oklch(28% 0.005 75);
+  --muted-foreground: oklch(74% 0.005 75);
+  --secondary: oklch(30% 0.005 75);
+  --border: oklch(33% 0.005 75);
+  --primary: oklch(96% 0 0);
+  --primary-foreground: oklch(20.5% 0 0);
+  --brand: oklch(76% 0.13 66);
+  --brand-foreground: oklch(20.5% 0 0);
+  --destructive: oklch(72% 0.17 27);
+  --destructive-foreground: oklch(20.5% 0 0);
+  --warning: oklch(86% 0.13 98);
+  --ring: oklch(64% 0.005 75);
+  --action-bar-shadow: 0 0 0 1px var(--border);
+}
+
+/* 别名也在每个主题根上声明，打印纸嵌在深色页面里仍使用自己的浅色值。 */
+:root, .light, .dark, .default, [data-theme="light"], [data-theme="dark"], [data-theme="default"] {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius: 0.75rem;
+  --font-sans: var(--font-inter);
+}

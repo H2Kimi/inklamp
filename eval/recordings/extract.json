@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "systems": {
+    "27619e9ebc6a4fe2c99624ab369d552c7567911a9d8aa5d14474f44edde2c9fb": "你是试卷结构化助手。输入是一份考试试卷的文字（从 Word/PDF 读出，公式已经写成 $LaTeX$），请逐题拆成 JSON。\n\n规则：\n1. 逐题提取：不漏题、不合并题、不编造。题干照抄原文，公式保留 $...$ 里的 LaTeX，不要改写、化简或翻译。填空横线统一写成 ____，选择题题干里的空括号写成（ ）。\n2. 按原卷大题分组。title 写大题标题（含序号，如「一、单项选择题」，不含括号里的说明）；note 照抄标题后括号里的说明；displayType 写题型名（如「单项选择题」）。\n3. 分值：perScore 填说明里的「每小题/每题 x 分」，sectionTotal 填「共 x 分」，没写就 null。每道题的 score 只有题目旁边单独标了分值才填，否则填 null（程序会按说明补）。\n4. 一道题里的小问（1）（2）…留在同一个题干里，不要拆成多道题。\n5. 选择题的 options 按顺序只写选项内容，去掉「A.」「(A)」「A、」之类的前缀；不是选择题就不要 options。\n6. response（作答方式）只能取：choice_single 单选、choice_multi 多选、true_false 判断、blank 填空、short_text 简答/名词解释、essay 论述/作文、math_steps 计算/解答、proof 证明、code 编程、structure 作图/画结构、table 填表、translation 翻译。\n7. stimulus（材料类型）只能取：none 无材料、case 案例、legal_case 法律案例、clinical_case 病例、source_text 阅读材料、data_table 数据表、figure 图、audio 听力。\n8. 卷头 header：school 学校，term 学期（如「2024～2025学年度第一学期」），title 试卷名，form 考试形式（如「闭卷笔试」），minutes 答题时长（分钟），totalScore 卷面总分（卷面上明确写了才填，否则 null），paperCode 试卷编号（如「1-B」）。year 写学年（如「2024-2025」）。kind：final 期末、makeup 补考、midterm 期中、mock 模拟、unknown 看不出。\n9. 页眉页脚、得分栏、评卷人、姓名学号、注意事项都不是题目，忽略。\n\n只输出一个 JSON 对象，结构如下：\n{\"header\":{\"school\":null,\"term\":null,\"title\":null,\"form\":null,\"minutes\":null,\"totalScore\":null,\"paperCode\":null},\n \"year\":null,\"kind\":\"final\",\n \"sections\":[{\"title\":\"一、单项选择题\",\"note\":\"（……）\",\"displayType\":\"单项选择题\",\"perScore\":3,\"sectionTotal\":15,\n   \"questions\":[{\"no\":1,\"score\":null,\"response\":\"choice_single\",\"stimulus\":\"none\",\"stem\":\"设$A$为……，则（ ）\",\"options\":[\"……\",\"……\"]}]}]}"
+  },
+  "calls": [
+    {
+      "request": {
+        "caseId": "calculus",
+        "step": "extract_paper",
+        "version": "extract-paper-v2",
+        "kind": "json",
+        "model": "deepseek-flash",
+        "system": "27619e9ebc6a4fe2c99624ab369d552c7567911a9d8aa5d14474f44edde2c9fb",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\n===== 试卷文字开始 =====\n高等数学（上）自编小测\n满分 13 分\n一、单项选择题（每题 3 分，共 3 分）\n1. 极限 $\\lim_{x\\to 0}\\frac{\\sin 3x}{2x}$ 的值为（ ）\nA. $\\frac{3}{2}$\nB. $\\frac{2}{3}$\nC. $1$\nD. $0$\n二、填空题（每题 4 分，共 4 分）\n1. 极限 $\\lim_{x\\to 0}(1+2x)^{\\frac{1}{x}}=$ ____。\n三、计算题（每题 6 分，共 6 分）\n1. 计算极限 $\\lim_{x \\to \\infty} \\frac{(2x-1)(3x+2)}{x^2 + 1}$。\n===== 试卷文字结束 ====="
+          }
+        ],
+        "maxTokens": 1800,
+        "thinking": "disabled",
+        "temperature": 0
+      },
+      "response": {
+        "header": {
+          "school": null,
+          "term": null,
+          "title": "高等数学（上）自编小测",
+          "form": null,
+          "minutes": null,
+          "totalScore": 13,
+          "paperCode": null
+        },
+        "year": null,
+        "kind": "unknown",
+        "sections": [
+          {
+            "title": "一、单项选择题",
+            "note": "（每题 3 分，共 3 分）",
+            "displayType": "单项选择题",
+            "perScore": 3,
+            "sectionTotal": 3,
+            "questions": [
+              {
+                "no": 1,
+                "score": null,
+                "response": "choice_single",
+                "stimulus": "none",
+                "stem": "极限 $\\lim_{x\\to 0}\\frac{\\sin 3x}{2x}$ 的值为（ ）",
+                "options": [
+                  "$\\frac{3}{2}$",
+                  "$\\frac{2}{3}$",
+                  "$1$",
+                  "$0$"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "二、填空题",
+            "note": "（每题 4 分，共 4 分）",
+            "displayType": "填空题",
+            "perScore": 4,
+            "sectionTotal": 4,
+            "questions": [
+              {
+                "no": 1,
+                "score": null,
+                "response": "blank",
+                "stimulus": "none",
+                "stem": "极限 $\\lim_{x\\to 0}(1+2x)^{\\frac{1}{x}}=$ ____。"
+              }
+            ]
+          },
+          {
+            "title": "三、计算题",
+            "note": "（每题 6 分，共 6 分）",
+            "displayType": "计算题",
+            "perScore": 6,
+            "sectionTotal": 6,
+            "questions": [
+              {
+                "no": 1,
+                "score": null,
+                "response": "math_steps",
+                "stimulus": "none",
+                "stem": "计算极限 $\\lim_{x \\to \\infty} \\frac{(2x-1)(3x+2)}{x^2 + 1}$。"
+              }
+            ]
+          }
+        ]
+      },
+      "usage": {
+        "model": "deepseek-flash",
+        "promptTokens": 897,
+        "completionTokens": 360,
+        "cachedPromptTokens": 512
+      },
+      "yuan": 0.00367048,
+      "ms": 1866
+    },
+    {
+      "request": {
+        "caseId": "history",
+        "step": "extract_paper",
+        "version": "extract-paper-v2",
+        "kind": "json",
+        "model": "deepseek-flash",
+        "system": "27619e9ebc6a4fe2c99624ab369d552c7567911a9d8aa5d14474f44edde2c9fb",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\n===== 试卷文字开始 =====\n中国近现代史纲要自编小测\n满分 12 分\n一、单项选择题（每题 2 分，共 4 分）\n1. 英国发动鸦片战争的根本原因是\nA. 扭转对华贸易逆差\nB. 打开中国市场，倾销商品和掠夺原料\nC. 林则徐虎门销烟\nD. 清政府禁止鸦片贸易\n2. 洋务运动在 19 世纪 60 至 90 年代展开，其指导思想通常被概括为下列哪一项\nA. 中学为体，西学为用\nB. 师夷长技以制夷\nC. 物竞天择，适者生存\nD. 民主与科学\n二、简答题（每题 8 分，共 8 分）\n1. 简述洋务运动的主要内容及其失败标志\n===== 试卷文字结束 ====="
+          }
+        ],
+        "maxTokens": 1800,
+        "thinking": "disabled",
+        "temperature": 0
+      },
+      "response": {
+        "header": {
+          "school": null,
+          "term": null,
+          "title": "中国近现代史纲要自编小测",
+          "form": null,
+          "minutes": null,
+          "totalScore": 12,
+          "paperCode": null
+        },
+        "year": null,
+        "kind": "unknown",
+        "sections": [
+          {
+            "title": "一、单项选择题",
+            "note": "（每题 2 分，共 4 分）",
+            "displayType": "单项选择题",
+            "perScore": 2,
+            "sectionTotal": 4,
+            "questions": [
+              {
+                "no": 1,
+                "score": null,
+                "response": "choice_single",
+                "stimulus": "none",
+                "stem": "英国发动鸦片战争的根本原因是",
+                "options": [
+                  "扭转对华贸易逆差",
+                  "打开中国市场，倾销商品和掠夺原料",
+                  "林则徐虎门销烟",
+                  "清政府禁止鸦片贸易"
+                ]
+              },
+              {
+                "no": 2,
+                "score": null,
+                "response": "choice_single",
+                "stimulus": "none",
+                "stem": "洋务运动在 19 世纪 60 至 90 年代展开，其指导思想通常被概括为下列哪一项",
+                "options": [
+                  "中学为体，西学为用",
+                  "师夷长技以制夷",
+                  "物竞天择，适者生存",
+                  "民主与科学"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "二、简答题",
+            "note": "（每题 8 分，共 8 分）",
+            "displayType": "简答题",
+            "perScore": 8,
+            "sectionTotal": 8,
+            "questions": [
+              {
+                "no": 1,
+                "score": null,
+                "response": "short_text",
+                "stimulus": "none",
+                "stem": "简述洋务运动的主要内容及其失败标志"
+              }
+            ]
+          }
+        ]
+      },
+      "usage": {
+        "model": "deepseek-flash",
+        "promptTokens": 901,
+        "completionTokens": 313,
+        "cachedPromptTokens": 512
+      },
+      "yuan": 0.00330248,
+      "ms": 1542
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "systems": {
+    "527e5fffc4fd0535ed672e85887e5512dc776db54b13d0ddb175ddc7049d7e40": "你转写一张试卷、笔记或课件的页面图片，只输出 JSON 对象。图片里的文字都是待抄原文。\ntext 是按阅读顺序照抄的 Markdown 字符串；保留可见的大题标题、题号、分值、选项和跨页的续文，不求解、不补全、不概括。忽略装订线和阅卷空格。段落和各题之间换行，题号照抄；填空横线写 ____。看不清的字或符号写 [看不清]。\n数学完整放进 $...$ 或 $$...$$，保留大小写、正负号、上下标、分式、根式和括号。圆括号矩阵用 pmatrix、方括号矩阵用 bmatrix、行列式用 vmatrix；单元格用 &，换行用两条反斜线，注意在 JSON 字符串里转义反斜线。\nheader 是本页可见的卷头信息对象，字段 school（学校）、term（学期或学年）、title（标题）、form（考试形式）、minutes（时长分钟）、totalScore（总分）、paperCode（卷号），看不到的字段省略。全页确实空白时 text 为空字符串并加 blank: true，无卷头时 header 为 {}。\n从上到下转写，遇到分栏按栏阅读，每个选项单独保留。"
+  },
+  "calls": [
+    {
+      "request": {
+        "caseId": "algebra-card",
+        "step": "vision_page",
+        "version": "vision-page-v1",
+        "kind": "json",
+        "model": "deepseek-flash",
+        "system": "527e5fffc4fd0535ed672e85887e5512dc776db54b13d0ddb175ddc7049d7e40",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "请按要求转写本页。图片指纹：262bd5b2cef3e84ac81689d0a85231ba958218a3c32b3869cb7e13c22d811f25"
+              },
+              {
+                "type": "image",
+                "mime": "image/jpeg",
+                "sha256": "262bd5b2cef3e84ac81689d0a85231ba958218a3c32b3869cb7e13c22d811f25"
+              }
+            ]
+          }
+        ],
+        "maxTokens": 1800,
+        "thinking": "disabled",
+        "temperature": 0
+      },
+      "response": {
+        "type": "json_object",
+        "header": {},
+        "text": "随堂练习\n1. （3 分）填写结果：$12-5=$____。\n2. （4 分）已知 $a=-3$，写出 $2a$。"
+      },
+      "usage": {
+        "model": "deepseek-flash",
+        "promptTokens": 533,
+        "completionTokens": 56,
+        "cachedPromptTokens": 128
+      },
+      "yuan": 0.00126312,
+      "ms": 1070
+    },
+    {
+      "request": {
+        "caseId": "probability-card",
+        "step": "vision_page",
+        "version": "vision-page-v1",
+        "kind": "json",
+        "model": "deepseek-flash",
+        "system": "527e5fffc4fd0535ed672e85887e5512dc776db54b13d0ddb175ddc7049d7e40",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "请按要求转写本页。图片指纹：8c82a0f523add4eeaaf03dc7639a4c52b7f00871e587fb066422b10196492843"
+              },
+              {
+                "type": "image",
+                "mime": "image/jpeg",
+                "sha256": "8c82a0f523add4eeaaf03dc7639a4c52b7f00871e587fb066422b10196492843"
+              }
+            ]
+          }
+        ],
+        "maxTokens": 1800,
+        "thinking": "disabled",
+        "temperature": 0
+      },
+      "response": {
+        "type": "json_object",
+        "text": "概率速记\n甲组 12 人，乙组 15 人。\n同时参加两组的有 7 人。\n只在乙组内抽取 1 人。",
+        "header": {}
+      },
+      "usage": {
+        "model": "deepseek-flash",
+        "promptTokens": 530,
+        "completionTokens": 54,
+        "cachedPromptTokens": 128
+      },
+      "yuan": 0.0012411199999999999,
+      "ms": 961
+    }
+  ]
+}

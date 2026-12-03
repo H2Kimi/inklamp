@@ -1,0 +1,61 @@
+.lesson-plot {
+  --plot-paper: var(--card, var(--background, Canvas));
+  --plot-ink: var(--foreground, CanvasText);
+  --plot-sub: color-mix(in srgb, var(--plot-ink) 72%, var(--plot-paper));
+  --plot-grid: color-mix(in srgb, var(--plot-ink) 10%, var(--plot-paper));
+  display: inline-block;
+  vertical-align: top;
+  width: min(100%, 34rem, calc(100vw - 32px));
+  max-width: 100%;
+  min-width: 0;
+  color: var(--plot-ink);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+.lesson-plot svg { display: block; max-width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.lesson-plot svg:focus-visible { outline: 1px solid var(--plot-sub); outline-offset: 2px; }
+.plot-grid { stroke: var(--plot-grid); stroke-width: .8; }
+.plot-axis, .plot-leader { stroke: var(--plot-sub); stroke-width: .85; fill: none; }
+.plot-fill { fill: color-mix(in srgb, var(--plot-ink) 13%, var(--plot-paper)); }
+.plot-bar { fill: color-mix(in srgb, var(--plot-ink) 36%, var(--plot-paper)); stroke: var(--plot-sub); stroke-width: 1; }
+.plot-stroke { color: var(--plot-ink); stroke: currentColor; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.plot-ink-1, .plot-ink-3, .plot-tangent { color: var(--plot-sub); stroke-dasharray: 7 4; }
+.plot-ink-2 { stroke-dasharray: 9 3 2 3; }
+.plot-ink-3 { stroke-dasharray: 2 4; }
+.plot-tangent { stroke-width: 1.55; }
+.plot-guide { stroke: var(--plot-sub); stroke-width: 1.1; stroke-dasharray: 2 4; }
+.plot-arrowhead { fill: currentColor; }
+.plot-point { fill: var(--plot-ink); stroke: var(--plot-paper); stroke-width: 1.2; }
+.plot-cursor { fill: none; stroke: var(--plot-ink); stroke-width: 1.3; }
+.plot-leader { opacity: .7; }
+.plot-ticks { fill: var(--plot-sub); font-size: 11.5px; }
+.plot-names, .plot-label { fill: var(--plot-ink); stroke: var(--plot-paper); stroke-width: 3.5px; paint-order: stroke; stroke-linejoin: round; font-size: 13px; }
+.plot-names { font-weight: 550; }
+.plot-readout, .plot-caption { display: block; }
+.plot-readout { font-size: 11.5px; text-align: right; line-height: 1.6; color: var(--plot-sub); }
+.plot-caption { border-top: 1px solid var(--plot-grid); margin-top: 4px; padding-top: 7px; font-size: 13px; color: var(--plot-sub); line-height: 1.7; }
+@media print {
+  .lesson-plot { --plot-paper: white; --plot-ink: black; break-inside: avoid; print-color-adjust: exact; }
+  .plot-readout, .plot-cursor { display: none; }
+}
+
+/* 桌面课堂固定了侧栏和课程表的宽度。窄屏课堂把两栏排到对话下面，仍可滚动访问。 */
+@media screen and (max-width: 650px) {
+  body:has(main :is(.lesson-plot, [data-classroom-turn])) { min-width: 0; }
+  #root > div:has(main :is(.lesson-plot, [data-classroom-turn])) { height: auto; min-height: 100svh; }
+  #root div:has(> aside + main :is(.lesson-plot, [data-classroom-turn])) { flex-direction: column-reverse; }
+  main:has(:is(.lesson-plot, [data-classroom-turn])) { padding: 12px 8px; overflow: visible; }
+  main:has(:is(.lesson-plot, [data-classroom-turn])) > .no-print { flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  main > .grid:has(:is(.lesson-plot, [data-classroom-turn])) { display: flex; flex-direction: column; }
+  main > .grid:has(:is(.lesson-plot, [data-classroom-turn])) > :has(:is(.lesson-plot, [data-classroom-turn])) { order: -1; min-width: 0; height: calc(100svh - 110px); }
+  main > .grid:has(:is(.lesson-plot, [data-classroom-turn])) [data-slot="message-scroller-content"] { padding-inline: 14px; }
+}
+
+.plot-caption-check { display: none; }
+[data-classroom-results] .plot-caption-check {
+  display: inline-block;
+  color: var(--brand);
+  margin-inline-end: 5px;
+  vertical-align: -2px;
+}

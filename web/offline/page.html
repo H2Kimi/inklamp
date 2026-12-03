@@ -1,0 +1,18 @@
+<header class="top"><strong>灯下</strong><button type="button" id="export">导出成绩</button></header>
+<p id="storage" class="error" role="alert" hidden>浏览器没能保存进度。离开前请先导出成绩。</p>
+<section id="practice">
+  <h1 id="course"></h1>
+  <div class="meta"><span id="scope"></span><span id="count"></span></div>
+  <progress id="progress" aria-label="已答题数"></progress>
+  <p id="missing" class="note" hidden></p>
+  <div class="question-nav"><span id="position"></span><div><button id="prev" type="button">上一题</button><button id="skip" type="button">跳过</button></div></div>
+  <h2 id="point" tabindex="-1"></h2>
+  <div id="stem" class="rich stem"></div>
+  <div id="work"></div>
+  <footer id="actions"></footer>
+</section>
+<section id="results" hidden>
+  <h1>练习成绩</h1><p id="summary"></p>
+  <div id="codes"></div>
+  <footer id="result-actions"></footer>
+</section>

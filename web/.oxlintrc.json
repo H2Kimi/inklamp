@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  },
+  "overrides": [{
+    "files": ["src/components/ui/{badge,button,message-scroller,sidebar,tabs,toggle}.tsx"],
+    "rules": {
+      "react/only-export-components": ["warn", {
+        "allowConstantExport": true,
+        "allowExportNames": ["badgeVariants", "buttonVariants", "tabsListVariants", "toggleVariants", "useMessageScroller", "useMessageScrollerScrollable", "useMessageScrollerVisibility", "useSidebar"]
+      }]
+    }
+  }]
+}

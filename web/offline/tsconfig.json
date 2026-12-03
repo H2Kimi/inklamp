@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": { "noUnusedLocals": false },
+  "include": ["./inklamp-reader.ts"]
+}

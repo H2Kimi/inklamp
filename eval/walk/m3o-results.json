@@ -1,0 +1,2205 @@
+{
+  "format": 1,
+  "revision": "c30a4ba456b3104f845566c74d48fbd1cdd393c3",
+  "baseline": [
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-Zhs5bX",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 71,
+          "stuck": 14
+        },
+        "outcomes": {
+          "finished": 90,
+          "stuck": 19
+        },
+        "rounds": 1015,
+        "requests": 1356,
+        "requestMs": 11475856,
+        "retries": 142,
+        "visibleMs": {
+          "n": 972,
+          "p50": 7162,
+          "p95": 21558,
+          "max": 39438
+        },
+        "modelMs": {
+          "n": 1118,
+          "p50": 2875,
+          "p95": 11877,
+          "max": 22845
+        },
+        "plots": 6,
+        "omitted": 0,
+        "teacherCacheHits": 7,
+        "kinds": {
+          "输出被拦": 159,
+          "请求卡死": 19,
+          "下课失败": 2
+        },
+        "refused": {
+          "题目里带出了答案": 131,
+          "题面和图上的数字不一致": 24,
+          "回复没有写完整": 4
+        },
+        "http5xx": 2,
+        "blockedPlots": 26,
+        "functionPlots": 5,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 24,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 959,
+          "p50": 2404,
+          "p95": 11877,
+          "max": 22845
+        },
+        "freshVisible": {
+          "n": 959,
+          "p50": 7419,
+          "p95": 21609,
+          "max": 39438
+        },
+        "hold": {
+          "n": 959,
+          "p50": 3990,
+          "p95": 10912,
+          "max": 20469
+        },
+        "program": {
+          "n": 6,
+          "p50": 20,
+          "p95": 111,
+          "max": 111
+        },
+        "excludingLocalCache": {
+          "n": 965,
+          "p50": 7281,
+          "p95": 21558,
+          "max": 39438
+        },
+        "clicks": {
+          "n": 972,
+          "p50": 7248,
+          "p95": 27361,
+          "max": 83457
+        },
+        "retried": {
+          "n": 64,
+          "p50": 30460,
+          "p95": 55818,
+          "max": 83457
+        }
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "localDirectory": "本轮-deepseek-36L0w7",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 48,
+          "stuck": 37
+        },
+        "outcomes": {
+          "finished": 63,
+          "stuck": 46
+        },
+        "rounds": 1001,
+        "requests": 1429,
+        "requestMs": 2194636,
+        "retries": 256,
+        "visibleMs": {
+          "n": 798,
+          "p50": 1622,
+          "p95": 3051,
+          "max": 4764
+        },
+        "modelMs": {
+          "n": 1069,
+          "p50": 534,
+          "p95": 875,
+          "max": 7211
+        },
+        "plots": 7,
+        "omitted": 6,
+        "teacherCacheHits": 7,
+        "kinds": {
+          "输出被拦": 284,
+          "请求卡死": 31,
+          "段内卡死": 15,
+          "图被略过": 6,
+          "下课失败": 3
+        },
+        "refused": {
+          "题目里带出了答案": 262,
+          "题面和图上的数字不一致": 5,
+          "回复没有写完整": 15,
+          "没有配好新题和答案": 2
+        },
+        "http5xx": 3,
+        "blockedPlots": 10,
+        "functionPlots": 6,
+        "omittedFunctionPlots": 3,
+        "blockedFunctionPlots": 10,
+        "repeatedAnswers": 150
+      },
+      "times": {
+        "freshModel": {
+          "n": 789,
+          "p50": 531,
+          "p95": 868,
+          "max": 1286
+        },
+        "freshVisible": {
+          "n": 789,
+          "p50": 1651,
+          "p95": 3051,
+          "max": 4764
+        },
+        "hold": {
+          "n": 789,
+          "p50": 1024,
+          "p95": 2448,
+          "max": 4278
+        },
+        "program": {
+          "n": 6,
+          "p50": 12,
+          "p95": 104,
+          "max": 104
+        },
+        "excludingLocalCache": {
+          "n": 795,
+          "p50": 1626,
+          "p95": 3051,
+          "max": 4764
+        },
+        "clicks": {
+          "n": 798,
+          "p50": 1769,
+          "p95": 6126,
+          "max": 12804
+        },
+        "retried": {
+          "n": 113,
+          "p50": 5220,
+          "p95": 10717,
+          "max": 12804
+        }
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-5maWBH",
+      "cacheOnly": false,
+      "startedAt": "2026-12-03T00:34:21.356Z",
+      "endedAt": "2026-12-03T00:55:51.721Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 85
+        },
+        "outcomes": {
+          "finished": 109
+        },
+        "rounds": 1242,
+        "requests": 1552,
+        "requestMs": 5188068,
+        "retries": 92,
+        "visibleMs": {
+          "n": 1222,
+          "p50": 2329,
+          "p95": 8821,
+          "max": 13334
+        },
+        "modelMs": {
+          "n": 810,
+          "p50": 2035,
+          "p95": 5676,
+          "max": 9541
+        },
+        "plots": 12,
+        "omitted": 0,
+        "teacherCacheHits": 62,
+        "kinds": {
+          "输出被拦": 92
+        },
+        "refused": {
+          "题目里带出了答案": 81,
+          "数值答案没有核对好": 6,
+          "回复没有写完整": 5
+        },
+        "http5xx": 0,
+        "blockedPlots": 2,
+        "functionPlots": 11,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 2,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 724,
+          "p50": 1921,
+          "p95": 5422,
+          "max": 9541
+        },
+        "freshVisible": {
+          "n": 724,
+          "p50": 4911,
+          "p95": 9398,
+          "max": 13334
+        },
+        "hold": {
+          "n": 724,
+          "p50": 2865,
+          "p95": 4791,
+          "max": 6925
+        },
+        "program": {
+          "n": 442,
+          "p50": 15,
+          "p95": 37,
+          "max": 153
+        },
+        "excludingLocalCache": {
+          "n": 1166,
+          "p50": 2438,
+          "p95": 8882,
+          "max": 13334
+        },
+        "clicks": {
+          "n": 1222,
+          "p50": 2453,
+          "p95": 9799,
+          "max": 27995
+        },
+        "retried": {
+          "n": 90,
+          "p50": 9198,
+          "p95": 16770,
+          "max": 27995
+        }
+      },
+      "usage": [
+        {
+          "role": "student",
+          "model": "gpt-6.1-terra",
+          "calls": 318,
+          "input": 152932,
+          "output": 5724,
+          "hit": 0,
+          "writes": 0,
+          "estimatedYuan": 1.21765111,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        },
+        {
+          "role": "teacher",
+          "model": "gpt-6.2-sol",
+          "calls": 923,
+          "input": 4917375,
+          "output": 270138,
+          "hit": 2865318,
+          "writes": 2049288,
+          "estimatedYuan": 54.43769268,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        }
+      ],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 10,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 9,
+          "visibleMs": {
+            "n": 235,
+            "p50": 2144,
+            "p95": 8595,
+            "max": 13334
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 13,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 5,
+          "visibleMs": {
+            "n": 176,
+            "p50": 2093,
+            "p95": 8817,
+            "max": 9807
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 14
+          },
+          "retries": 4,
+          "visibleMs": {
+            "n": 150,
+            "p50": 304,
+            "p95": 9424,
+            "max": 13230
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 9,
+          "visibleMs": {
+            "n": 180,
+            "p50": 2634,
+            "p95": 8283,
+            "max": 12340
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 16,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 16,
+          "visibleMs": {
+            "n": 237,
+            "p50": 2818,
+            "p95": 9036,
+            "max": 10876
+          },
+          "stuck": []
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 15
+          },
+          "seriousFullyPassed": 15,
+          "oldFinishedOnSameLessons": 14,
+          "outcomes": {
+            "finished": 19
+          },
+          "retries": 49,
+          "visibleMs": {
+            "n": 244,
+            "p50": 2167,
+            "p95": 9012,
+            "max": 11528
+          },
+          "stuck": []
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-BcUck0",
+      "cacheOnly": false,
+      "startedAt": "2026-12-03T00:52:29.772Z",
+      "endedAt": "2026-12-03T01:09:21.811Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 85
+        },
+        "outcomes": {
+          "finished": 108,
+          "stuck": 1
+        },
+        "rounds": 1229,
+        "requests": 1539,
+        "requestMs": 3842937,
+        "retries": 93,
+        "visibleMs": {
+          "n": 1208,
+          "p50": 268,
+          "p95": 8245,
+          "max": 14599
+        },
+        "modelMs": {
+          "n": 600,
+          "p50": 1974,
+          "p95": 5404,
+          "max": 10197
+        },
+        "plots": 12,
+        "omitted": 0,
+        "teacherCacheHits": 262,
+        "kinds": {
+          "输出被拦": 94,
+          "请求卡死": 1
+        },
+        "refused": {
+          "题目里带出了答案": 81,
+          "数值答案没有核对好": 2,
+          "没有配好新题和答案": 11
+        },
+        "http5xx": 0,
+        "blockedPlots": 3,
+        "functionPlots": 11,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 3,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 533,
+          "p50": 1869,
+          "p95": 5317,
+          "max": 10197
+        },
+        "freshVisible": {
+          "n": 533,
+          "p50": 4999,
+          "p95": 9186,
+          "max": 14599
+        },
+        "hold": {
+          "n": 533,
+          "p50": 2840,
+          "p95": 4660,
+          "max": 6699
+        },
+        "program": {
+          "n": 440,
+          "p50": 16,
+          "p95": 40,
+          "max": 136
+        },
+        "excludingLocalCache": {
+          "n": 973,
+          "p50": 2015,
+          "p95": 8508,
+          "max": 14599
+        },
+        "clicks": {
+          "n": 1208,
+          "p50": 280,
+          "p95": 9345,
+          "max": 27921
+        },
+        "retried": {
+          "n": 87,
+          "p50": 8620,
+          "p95": 15583,
+          "max": 27921
+        }
+      },
+      "usage": [
+        {
+          "role": "student",
+          "model": "gpt-6.1-terra",
+          "calls": 230,
+          "input": 110849,
+          "output": 4178,
+          "hit": 0,
+          "writes": 0,
+          "estimatedYuan": 0.8835603,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        },
+        {
+          "role": "teacher",
+          "model": "gpt-6.2-sol",
+          "calls": 689,
+          "input": 3627710,
+          "output": 200563,
+          "hit": 2127650,
+          "writes": 1497993,
+          "estimatedYuan": 40.02350288,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        }
+      ],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 10,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 10,
+          "visibleMs": {
+            "n": 234,
+            "p50": 321,
+            "p95": 8413,
+            "max": 13723
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 13,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 6,
+          "visibleMs": {
+            "n": 175,
+            "p50": 248,
+            "p95": 8914,
+            "max": 10471
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 14
+          },
+          "retries": 4,
+          "visibleMs": {
+            "n": 150,
+            "p50": 210,
+            "p95": 7439,
+            "max": 14599
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 9,
+          "visibleMs": {
+            "n": 179,
+            "p50": 258,
+            "p95": 8322,
+            "max": 12215
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 16,
+          "outcomes": {
+            "finished": 20,
+            "stuck": 1
+          },
+          "retries": 17,
+          "visibleMs": {
+            "n": 231,
+            "p50": 2538,
+            "p95": 7963,
+            "max": 9829
+          },
+          "stuck": [
+            {
+              "no": 2,
+              "title": "给斜面上的物体画受力图",
+              "profile": "confused",
+              "session": "ses_1e51e878daf0",
+              "errors": [
+                "没有配好新题和答案",
+                "没有配好新题和答案",
+                "没有配好新题和答案",
+                "题目里带出了答案"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 15
+          },
+          "seriousFullyPassed": 15,
+          "oldFinishedOnSameLessons": 14,
+          "outcomes": {
+            "finished": 19
+          },
+          "retries": 47,
+          "visibleMs": {
+            "n": 239,
+            "p50": 1303,
+            "p95": 7586,
+            "max": 13764
+          },
+          "stuck": []
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-7gJ0AH",
+      "cacheOnly": false,
+      "startedAt": "2026-12-03T01:09:25.946Z",
+      "endedAt": "2026-12-03T01:20:21.839Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 85
+        },
+        "outcomes": {
+          "finished": 108,
+          "stuck": 1
+        },
+        "rounds": 1230,
+        "requests": 1538,
+        "requestMs": 2210057,
+        "retries": 91,
+        "visibleMs": {
+          "n": 1209,
+          "p50": 137,
+          "p95": 7312,
+          "max": 17386
+        },
+        "modelMs": {
+          "n": 297,
+          "p50": 2320,
+          "p95": 5503,
+          "max": 13756
+        },
+        "plots": 16,
+        "omitted": 0,
+        "teacherCacheHits": 563,
+        "kinds": {
+          "输出被拦": 92,
+          "请求卡死": 1
+        },
+        "refused": {
+          "题目里带出了答案": 84,
+          "没有配好新题和答案": 7,
+          "数值答案没有核对好": 1
+        },
+        "http5xx": 0,
+        "blockedPlots": 2,
+        "functionPlots": 14,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 2,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 276,
+          "p50": 2251,
+          "p95": 5491,
+          "max": 13756
+        },
+        "freshVisible": {
+          "n": 276,
+          "p50": 5699,
+          "p95": 9613,
+          "max": 17386
+        },
+        "hold": {
+          "n": 276,
+          "p50": 3279,
+          "p95": 4905,
+          "max": 6330
+        },
+        "program": {
+          "n": 441,
+          "p50": 15,
+          "p95": 51,
+          "max": 221
+        },
+        "excludingLocalCache": {
+          "n": 717,
+          "p50": 22,
+          "p95": 8217,
+          "max": 17386
+        },
+        "clicks": {
+          "n": 1209,
+          "p50": 148,
+          "p95": 7944,
+          "max": 17386
+        },
+        "retried": {
+          "n": 88,
+          "p50": 380,
+          "p95": 12045,
+          "max": 14835
+        }
+      },
+      "usage": [
+        {
+          "role": "student",
+          "model": "gpt-6.1-terra",
+          "calls": 168,
+          "input": 90506,
+          "output": 2980,
+          "hit": 0,
+          "writes": 0,
+          "estimatedYuan": 0.7069475,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        },
+        {
+          "role": "teacher",
+          "model": "gpt-6.2-sol",
+          "calls": 352,
+          "input": 1942407,
+          "output": 115337,
+          "hit": 1064603,
+          "writes": 876751,
+          "estimatedYuan": 23.16438378,
+          "unconfirmed": 1,
+          "reservedYuan": 0.79050877
+        }
+      ],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 10,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 11,
+          "visibleMs": {
+            "n": 234,
+            "p50": 136,
+            "p95": 7401,
+            "max": 10145
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 13,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 7,
+          "visibleMs": {
+            "n": 176,
+            "p50": 147,
+            "p95": 7507,
+            "max": 10973
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 14
+          },
+          "retries": 6,
+          "visibleMs": {
+            "n": 153,
+            "p50": 219,
+            "p95": 8332,
+            "max": 10969
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 3,
+          "visibleMs": {
+            "n": 177,
+            "p50": 259,
+            "p95": 8644,
+            "max": 17386
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 16,
+          "outcomes": {
+            "finished": 20,
+            "stuck": 1
+          },
+          "retries": 17,
+          "visibleMs": {
+            "n": 230,
+            "p50": 232,
+            "p95": 7258,
+            "max": 9910
+          },
+          "stuck": [
+            {
+              "no": 2,
+              "title": "给斜面上的物体画受力图",
+              "profile": "confused",
+              "session": "ses_faca69728853",
+              "errors": [
+                "没有配好新题和答案",
+                "没有配好新题和答案",
+                "没有配好新题和答案",
+                "题目里带出了答案"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 15
+          },
+          "seriousFullyPassed": 15,
+          "oldFinishedOnSameLessons": 14,
+          "outcomes": {
+            "finished": 19
+          },
+          "retries": 47,
+          "visibleMs": {
+            "n": 239,
+            "p50": 27,
+            "p95": 219,
+            "max": 260
+          },
+          "stuck": []
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-DEPwgI",
+      "cacheOnly": false,
+      "startedAt": "2026-12-03T01:23:28.147Z",
+      "endedAt": "2026-12-03T01:38:57.597Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 85
+        },
+        "outcomes": {
+          "finished": 109
+        },
+        "rounds": 1241,
+        "requests": 1545,
+        "requestMs": 2420740,
+        "retries": 86,
+        "visibleMs": {
+          "n": 1221,
+          "p50": 185,
+          "p95": 7189,
+          "max": 14152
+        },
+        "modelMs": {
+          "n": 354,
+          "p50": 1982,
+          "p95": 5777,
+          "max": 10611
+        },
+        "plots": 15,
+        "omitted": 0,
+        "teacherCacheHits": 510,
+        "kinds": {
+          "输出被拦": 86
+        },
+        "refused": {
+          "题目里带出了答案": 84,
+          "数值答案没有核对好": 2
+        },
+        "http5xx": 0,
+        "blockedPlots": 3,
+        "functionPlots": 13,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 3,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 317,
+          "p50": 1453,
+          "p95": 5352,
+          "max": 10611
+        },
+        "freshVisible": {
+          "n": 317,
+          "p50": 4396,
+          "p95": 9163,
+          "max": 14152
+        },
+        "hold": {
+          "n": 317,
+          "p50": 2544,
+          "p95": 4583,
+          "max": 6446
+        },
+        "program": {
+          "n": 443,
+          "p50": 19,
+          "p95": 62,
+          "max": 177
+        },
+        "excludingLocalCache": {
+          "n": 760,
+          "p50": 36,
+          "p95": 7999,
+          "max": 14152
+        },
+        "clicks": {
+          "n": 1221,
+          "p50": 220,
+          "p95": 8227,
+          "max": 16938
+        },
+        "retried": {
+          "n": 86,
+          "p50": 532,
+          "p95": 12719,
+          "max": 16938
+        }
+      },
+      "usage": [
+        {
+          "role": "student",
+          "model": "gpt-6.1-terra",
+          "calls": 176,
+          "input": 81861,
+          "output": 3418,
+          "hit": 0,
+          "writes": 0,
+          "estimatedYuan": 0.66365446,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        },
+        {
+          "role": "teacher",
+          "model": "gpt-6.2-sol",
+          "calls": 417,
+          "input": 2189793,
+          "output": 120231,
+          "hit": 1280756,
+          "writes": 907786,
+          "estimatedYuan": 24.16061865,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        }
+      ],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 10,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 10,
+          "visibleMs": {
+            "n": 234,
+            "p50": 149,
+            "p95": 6347,
+            "max": 11847
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 13,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 6,
+          "visibleMs": {
+            "n": 175,
+            "p50": 201,
+            "p95": 8578,
+            "max": 13360
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 14
+          },
+          "retries": 6,
+          "visibleMs": {
+            "n": 153,
+            "p50": 158,
+            "p95": 397,
+            "max": 559
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 7,
+          "visibleMs": {
+            "n": 180,
+            "p50": 149,
+            "p95": 334,
+            "max": 383
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 17
+          },
+          "seriousFullyPassed": 17,
+          "oldFinishedOnSameLessons": 16,
+          "outcomes": {
+            "finished": 21
+          },
+          "retries": 12,
+          "visibleMs": {
+            "n": 235,
+            "p50": 364,
+            "p95": 8034,
+            "max": 9984
+          },
+          "stuck": []
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 15
+          },
+          "seriousFullyPassed": 15,
+          "oldFinishedOnSameLessons": 14,
+          "outcomes": {
+            "finished": 19
+          },
+          "retries": 45,
+          "visibleMs": {
+            "n": 244,
+            "p50": 198,
+            "p95": 5735,
+            "max": 14152
+          },
+          "stuck": []
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash",
+      "localDirectory": "本轮-deepseek-4LjPdw",
+      "cacheOnly": false,
+      "startedAt": "2026-12-03T00:34:22.352Z",
+      "endedAt": "2026-12-03T00:39:54.030Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 65,
+        "serious": {
+          "finished": 49,
+          "stuck": 10,
+          "blocked": 5
+        },
+        "outcomes": {
+          "finished": 49,
+          "stuck": 10,
+          "blocked": 6
+        },
+        "rounds": 716,
+        "requests": 1011,
+        "requestMs": 1479300,
+        "retries": 181,
+        "visibleMs": {
+          "n": 705,
+          "p50": 983,
+          "p95": 3069,
+          "max": 5762
+        },
+        "modelMs": {
+          "n": 600,
+          "p50": 566,
+          "p95": 898,
+          "max": 4301
+        },
+        "plots": 4,
+        "omitted": 1,
+        "teacherCacheHits": 16,
+        "kinds": {
+          "输出被拦": 191,
+          "请求卡死": 10,
+          "评测受限": 6,
+          "图被略过": 1
+        },
+        "refused": {
+          "数值答案没有核对好": 78,
+          "题目里带出了答案": 84,
+          "回复没有写完整": 27,
+          "没有配好新题和答案": 2
+        },
+        "http5xx": 0,
+        "blockedPlots": 5,
+        "functionPlots": 3,
+        "omittedFunctionPlots": 1,
+        "blockedFunctionPlots": 5,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 418,
+          "p50": 569,
+          "p95": 904,
+          "max": 4301
+        },
+        "freshVisible": {
+          "n": 418,
+          "p50": 1903,
+          "p95": 3229,
+          "max": 5762
+        },
+        "hold": {
+          "n": 418,
+          "p50": 1263,
+          "p95": 2513,
+          "max": 4050
+        },
+        "program": {
+          "n": 275,
+          "p50": 13,
+          "p95": 19,
+          "max": 100
+        },
+        "excludingLocalCache": {
+          "n": 693,
+          "p50": 1023,
+          "p95": 3070,
+          "max": 5762
+        },
+        "clicks": {
+          "n": 701,
+          "p50": 1219,
+          "p95": 5395,
+          "max": 12264
+        },
+        "retried": {
+          "n": 116,
+          "p50": 4090,
+          "p95": 9180,
+          "max": 12264
+        }
+      },
+      "usage": [
+        {
+          "role": "student",
+          "model": "gpt-6.1-terra",
+          "calls": 247,
+          "input": 150512,
+          "output": 5321,
+          "hit": 0,
+          "writes": 15087,
+          "estimatedYuan": 1.21320276,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        },
+        {
+          "role": "teacher",
+          "model": "deepseek-flash",
+          "calls": 668,
+          "input": 3415517,
+          "output": 180791,
+          "hit": 2913024,
+          "writes": 0,
+          "estimatedYuan": 1.28391748,
+          "unconfirmed": 0,
+          "reservedYuan": 0
+        }
+      ],
+      "balanceDeltaYuan": 0.62,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 7,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 7,
+          "oldFinishedOnSameLessons": 5,
+          "outcomes": {
+            "finished": 7,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "retries": 35,
+          "visibleMs": {
+            "n": 114,
+            "p50": 812,
+            "p95": 3086,
+            "max": 5762
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": [
+            {
+              "no": 4,
+              "title": "导数的概念",
+              "profile": "serious",
+              "session": "ses_452a3c9da490",
+              "errors": [
+                "数值答案没有核对好",
+                "题目里带出了答案",
+                "题目里带出了答案",
+                "题目里带出了答案"
+              ]
+            },
+            {
+              "no": 9,
+              "title": "凹凸性、渐近线与泰勒公式",
+              "profile": "serious",
+              "session": "ses_72c5885cde9a",
+              "errors": [
+                "题目里带出了答案",
+                "题目里带出了答案",
+                "题目里带出了答案",
+                "题目里带出了答案"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 9,
+            "stuck": 3,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 9,
+          "oldFinishedOnSameLessons": 7,
+          "outcomes": {
+            "finished": 9,
+            "stuck": 3,
+            "blocked": 1
+          },
+          "retries": 24,
+          "visibleMs": {
+            "n": 117,
+            "p50": 1308,
+            "p95": 3187,
+            "max": 4072
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": [
+            {
+              "no": 8,
+              "title": "用截面把体积分层",
+              "profile": "serious",
+              "session": "ses_602ca0b86b9d",
+              "errors": [
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "题目里带出了答案"
+              ]
+            },
+            {
+              "no": 9,
+              "title": "沿曲线计算质量和功",
+              "profile": "serious",
+              "session": "ses_6645479a329f",
+              "errors": [
+                "数值答案没有核对好",
+                "题目里带出了答案",
+                "题目里带出了答案",
+                "题目里带出了答案"
+              ]
+            },
+            {
+              "no": 11,
+              "title": "选一个适合通项的敛散判据",
+              "profile": "serious",
+              "session": "ses_c2c4fadeef45",
+              "errors": [
+                "数值答案没有核对好",
+                "题目里带出了答案",
+                "回复没有写完整",
+                "回复没有写完整"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 5,
+          "outcomes": {
+            "finished": 10,
+            "blocked": 1
+          },
+          "retries": 31,
+          "visibleMs": {
+            "n": 124,
+            "p50": 994,
+            "p95": 3181,
+            "max": 5471
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 7,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 7,
+          "oldFinishedOnSameLessons": 5,
+          "outcomes": {
+            "finished": 7,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "retries": 33,
+          "visibleMs": {
+            "n": 104,
+            "p50": 1177,
+            "p95": 2974,
+            "max": 4507
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": [
+            {
+              "no": 4,
+              "title": "连续型随机变量",
+              "profile": "serious",
+              "session": "ses_6cdbf0f6b936",
+              "errors": [
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好"
+              ]
+            },
+            {
+              "no": 9,
+              "title": "协方差与相关系数",
+              "profile": "serious",
+              "session": "ses_8791308cf7b2",
+              "errors": [
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "回复没有写完整",
+                "数值答案没有核对好"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 10,
+            "stuck": 1,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 8,
+          "outcomes": {
+            "finished": 10,
+            "stuck": 1,
+            "blocked": 1
+          },
+          "retries": 23,
+          "visibleMs": {
+            "n": 135,
+            "p50": 1035,
+            "p95": 3069,
+            "max": 3453
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": [
+            {
+              "no": 11,
+              "title": "用状态量描述一团气体",
+              "profile": "serious",
+              "session": "ses_5b19874d9b46",
+              "errors": [
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好"
+              ]
+            }
+          ]
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 6,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 6,
+          "oldFinishedOnSameLessons": 2,
+          "outcomes": {
+            "finished": 6,
+            "stuck": 2,
+            "blocked": 1
+          },
+          "retries": 35,
+          "visibleMs": {
+            "n": 111,
+            "p50": 853,
+            "p95": 2129,
+            "max": 3012
+          },
+          "stop": "deepseek 账户余额不足（402）",
+          "stuck": [
+            {
+              "no": 4,
+              "title": "戊戌维新运动",
+              "profile": "serious",
+              "session": "ses_3d689edbc015",
+              "errors": [
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好",
+                "数值答案没有核对好"
+              ]
+            },
+            {
+              "no": 8,
+              "title": "农村包围城市道路",
+              "profile": "serious",
+              "session": "ses_c36abce0bf69",
+              "errors": [
+                "数值答案没有核对好",
+                "题目里带出了答案",
+                "题目里带出了答案",
+                "题目里带出了答案"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "localDirectory": "本轮-openai-N9jea4",
+      "cacheOnly": true,
+      "startedAt": "2026-12-03T01:22:42.980Z",
+      "endedAt": "2026-12-03T01:23:17.218Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "finished": 50,
+          "blocked": 35
+        },
+        "outcomes": {
+          "finished": 73,
+          "blocked": 36
+        },
+        "rounds": 860,
+        "requests": 1093,
+        "requestMs": 147090,
+        "retries": 50,
+        "visibleMs": {
+          "n": 807,
+          "p50": 138,
+          "p95": 318,
+          "max": 551
+        },
+        "modelMs": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "plots": 10,
+        "omitted": 0,
+        "teacherCacheHits": 578,
+        "kinds": {
+          "输出被拦": 50,
+          "评测受限": 36
+        },
+        "refused": {
+          "题目里带出了答案": 49,
+          "数值答案没有核对好": 1
+        },
+        "http5xx": 0,
+        "blockedPlots": 2,
+        "functionPlots": 8,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 2,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "freshVisible": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "hold": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "program": {
+          "n": 279,
+          "p50": 12,
+          "p95": 36,
+          "max": 91
+        },
+        "excludingLocalCache": {
+          "n": 279,
+          "p50": 12,
+          "p95": 36,
+          "max": 91
+        },
+        "clicks": {
+          "n": 807,
+          "p50": 147,
+          "p95": 364,
+          "max": 597
+        },
+        "retried": {
+          "n": 50,
+          "p50": 404,
+          "p95": 570,
+          "max": 597
+        }
+      },
+      "usage": [],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 12,
+            "blocked": 5
+          },
+          "seriousFullyPassed": 12,
+          "oldFinishedOnSameLessons": 7,
+          "outcomes": {
+            "finished": 16,
+            "blocked": 5
+          },
+          "retries": 7,
+          "visibleMs": {
+            "n": 177,
+            "p50": 135,
+            "p95": 298,
+            "max": 347
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "finished": 13
+          },
+          "seriousFullyPassed": 13,
+          "oldFinishedOnSameLessons": 13,
+          "outcomes": {
+            "finished": 17
+          },
+          "retries": 7,
+          "visibleMs": {
+            "n": 176,
+            "p50": 124,
+            "p95": 319,
+            "max": 371
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 10
+          },
+          "seriousFullyPassed": 10,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 14
+          },
+          "retries": 6,
+          "visibleMs": {
+            "n": 153,
+            "p50": 147,
+            "p95": 367,
+            "max": 551
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 12,
+            "blocked": 1
+          },
+          "seriousFullyPassed": 12,
+          "oldFinishedOnSameLessons": 9,
+          "outcomes": {
+            "finished": 16,
+            "blocked": 1
+          },
+          "retries": 7,
+          "visibleMs": {
+            "n": 180,
+            "p50": 137,
+            "p95": 307,
+            "max": 355
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "finished": 1,
+            "blocked": 16
+          },
+          "seriousFullyPassed": 1,
+          "oldFinishedOnSameLessons": 1,
+          "outcomes": {
+            "finished": 4,
+            "blocked": 17
+          },
+          "retries": 4,
+          "visibleMs": {
+            "n": 50,
+            "p50": 146,
+            "p95": 343,
+            "max": 397
+          },
+          "stuck": []
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 2,
+            "blocked": 13
+          },
+          "seriousFullyPassed": 2,
+          "oldFinishedOnSameLessons": 2,
+          "outcomes": {
+            "finished": 6,
+            "blocked": 13
+          },
+          "retries": 19,
+          "visibleMs": {
+            "n": 71,
+            "p50": 121,
+            "p95": 233,
+            "max": 256
+          },
+          "stuck": []
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash",
+      "localDirectory": "本轮-deepseek-62lXtZ",
+      "cacheOnly": true,
+      "startedAt": "2026-12-03T01:23:19.559Z",
+      "endedAt": "2026-12-03T01:23:47.667Z",
+      "totals": {
+        "lessonsScheduled": 109,
+        "sessions": 109,
+        "serious": {
+          "blocked": 71,
+          "finished": 14
+        },
+        "outcomes": {
+          "blocked": 95,
+          "finished": 14
+        },
+        "rounds": 348,
+        "requests": 529,
+        "requestMs": 72590,
+        "retries": 58,
+        "visibleMs": {
+          "n": 256,
+          "p50": 117,
+          "p95": 395,
+          "max": 492
+        },
+        "modelMs": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "plots": 1,
+        "omitted": 0,
+        "teacherCacheHits": 224,
+        "kinds": {
+          "输出被拦": 58,
+          "评测受限": 95
+        },
+        "refused": {
+          "数值答案没有核对好": 21,
+          "题目里带出了答案": 32,
+          "回复没有写完整": 4,
+          "没有配好新题和答案": 1
+        },
+        "http5xx": 0,
+        "blockedPlots": 1,
+        "functionPlots": 1,
+        "omittedFunctionPlots": 0,
+        "blockedFunctionPlots": 1,
+        "repeatedAnswers": 0
+      },
+      "times": {
+        "freshModel": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "freshVisible": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "hold": {
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "program": {
+          "n": 88,
+          "p50": 24,
+          "p95": 51,
+          "max": 113
+        },
+        "excludingLocalCache": {
+          "n": 88,
+          "p50": 24,
+          "p95": 51,
+          "max": 113
+        },
+        "clicks": {
+          "n": 254,
+          "p50": 144,
+          "p95": 563,
+          "max": 1145
+        },
+        "retried": {
+          "n": 42,
+          "p50": 386,
+          "p95": 877,
+          "max": 1145
+        }
+      },
+      "usage": [],
+      "balanceDeltaYuan": null,
+      "courses": [
+        {
+          "course": "calculus-1",
+          "scheduled": 17,
+          "serious": {
+            "blocked": 17
+          },
+          "seriousFullyPassed": 0,
+          "oldFinishedOnSameLessons": 0,
+          "outcomes": {
+            "blocked": 21
+          },
+          "retries": 5,
+          "visibleMs": {
+            "n": 22,
+            "p50": 127,
+            "p95": 390,
+            "max": 469
+          },
+          "stuck": []
+        },
+        {
+          "course": "calculus-2",
+          "scheduled": 13,
+          "serious": {
+            "blocked": 13
+          },
+          "seriousFullyPassed": 0,
+          "oldFinishedOnSameLessons": 0,
+          "outcomes": {
+            "blocked": 17
+          },
+          "retries": 3,
+          "visibleMs": {
+            "n": 11,
+            "p50": 157,
+            "p95": 412,
+            "max": 412
+          },
+          "stuck": []
+        },
+        {
+          "course": "linear-algebra",
+          "scheduled": 10,
+          "serious": {
+            "finished": 5,
+            "blocked": 5
+          },
+          "seriousFullyPassed": 5,
+          "oldFinishedOnSameLessons": 3,
+          "outcomes": {
+            "finished": 5,
+            "blocked": 9
+          },
+          "retries": 15,
+          "visibleMs": {
+            "n": 79,
+            "p50": 144,
+            "p95": 446,
+            "max": 492
+          },
+          "stuck": []
+        },
+        {
+          "course": "probability",
+          "scheduled": 13,
+          "serious": {
+            "finished": 3,
+            "blocked": 10
+          },
+          "seriousFullyPassed": 3,
+          "oldFinishedOnSameLessons": 1,
+          "outcomes": {
+            "finished": 3,
+            "blocked": 14
+          },
+          "retries": 8,
+          "visibleMs": {
+            "n": 36,
+            "p50": 172,
+            "p95": 448,
+            "max": 458
+          },
+          "stuck": []
+        },
+        {
+          "course": "physics-1",
+          "scheduled": 17,
+          "serious": {
+            "blocked": 17
+          },
+          "seriousFullyPassed": 0,
+          "oldFinishedOnSameLessons": 0,
+          "outcomes": {
+            "blocked": 21
+          },
+          "retries": 1,
+          "visibleMs": {
+            "n": 2,
+            "p50": 120,
+            "p95": 299,
+            "max": 299
+          },
+          "stuck": []
+        },
+        {
+          "course": "modern-history",
+          "scheduled": 15,
+          "serious": {
+            "finished": 6,
+            "blocked": 9
+          },
+          "seriousFullyPassed": 6,
+          "oldFinishedOnSameLessons": 1,
+          "outcomes": {
+            "finished": 6,
+            "blocked": 13
+          },
+          "retries": 26,
+          "visibleMs": {
+            "n": 106,
+            "p50": 38,
+            "p95": 219,
+            "max": 320
+          },
+          "stuck": []
+        }
+      ]
+    }
+  ],
+  "billing": [
+    {
+      "run": "本轮-deepseek-4LjPdw",
+      "round": "deepseek",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 247,
+      "estimatedYuan": 1.21320276,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-deepseek-4LjPdw",
+      "round": "deepseek",
+      "role": "teacher",
+      "model": "deepseek-flash",
+      "calls": 668,
+      "estimatedYuan": 1.28391748,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-deepseek-KxlXpo",
+      "round": "deepseek",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 82,
+      "estimatedYuan": 0.34130911,
+      "unconfirmed": 2,
+      "reservedYuan": 0.10442643
+    },
+    {
+      "run": "本轮-deepseek-KxlXpo",
+      "round": "deepseek",
+      "role": "teacher",
+      "model": "deepseek-flash",
+      "calls": 308,
+      "estimatedYuan": 0.57397804,
+      "unconfirmed": 5,
+      "reservedYuan": 0.300134
+    },
+    {
+      "run": "本轮-openai-5maWBH",
+      "round": "openai",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 318,
+      "estimatedYuan": 1.21765111,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-5maWBH",
+      "round": "openai",
+      "role": "teacher",
+      "model": "gpt-6.2-sol",
+      "calls": 923,
+      "estimatedYuan": 54.43769268,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-7gJ0AH",
+      "round": "openai",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 168,
+      "estimatedYuan": 0.7069475,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-7gJ0AH",
+      "round": "openai",
+      "role": "teacher",
+      "model": "gpt-6.2-sol",
+      "calls": 352,
+      "estimatedYuan": 23.16438378,
+      "unconfirmed": 1,
+      "reservedYuan": 0.79050877
+    },
+    {
+      "run": "本轮-openai-BcUck0",
+      "round": "openai",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 230,
+      "estimatedYuan": 0.8835603,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-BcUck0",
+      "round": "openai",
+      "role": "teacher",
+      "model": "gpt-6.2-sol",
+      "calls": 689,
+      "estimatedYuan": 40.02350288,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-DEPwgI",
+      "round": "openai",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 176,
+      "estimatedYuan": 0.66365446,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-DEPwgI",
+      "round": "openai",
+      "role": "teacher",
+      "model": "gpt-6.2-sol",
+      "calls": 417,
+      "estimatedYuan": 24.16061865,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-brbRt2",
+      "round": "openai",
+      "role": "student",
+      "model": "gpt-6.1-terra",
+      "calls": 62,
+      "estimatedYuan": 0.21785353,
+      "unconfirmed": 0,
+      "reservedYuan": 0
+    },
+    {
+      "run": "本轮-openai-brbRt2",
+      "round": "openai",
+      "role": "teacher",
+      "model": "gpt-6.2-sol",
+      "calls": 143,
+      "estimatedYuan": 7.71580421,
+      "unconfirmed": 6,
+      "reservedYuan": 4.11568919
+    }
+  ]
+}

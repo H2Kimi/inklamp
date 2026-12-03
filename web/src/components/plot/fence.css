@@ -1,0 +1,4 @@
+/* 课堂段落按行传给 Rich，只收起成品图旁两行围栏和多出的换行。 */
+span:has(> .rich-plot-open):has(+ span > [data-plot-slot]),
+span:has(> .rich-plot-open) + span:has(> [data-plot-slot]) > br,
+span:has(> [data-plot-slot]) + span:has(> .rich-code-fence) { display: none; }

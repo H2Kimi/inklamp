@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../themes/mono/index.css";
+@import "shadcn/tailwind.css";
+@import "../themes/mono/shadcn.css";
+
+/* 主题里的自定义语义色暴露给 Tailwind：bg-highlight、bg-chart-1 … */
+@theme inline {
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+}
+
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    @apply border-border;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+  }
+  body {
+    min-width: 1024px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  /* 手机模块尚未加载时，整页加载提示也跟随视口宽度。 */
+  body:has(> #root > [role="status"]) {
+    min-width: 0;
+  }
+  .katex {
+    font-size: 1.04em;
+  }
+  /* 课件原文命中 */
+  mark {
+    @apply rounded-[3px] bg-highlight px-0.5 text-highlight-foreground;
+  }
+}
+
+/* 题末公式和标点一起换行。独立公式仍独占一行。 */
+.math-phrase {
+  display: inline-block;
+  white-space: nowrap;
+}
+.math-line {
+  display: block;
+  margin: 1em 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.math-line > .katex-display {
+  display: inline-block;
+  margin: 0;
+}
+
+@layer components {
+  /* 覆盖度的目标分刻度，叠在 Meter 轨道上 */
+  .goal-tick {
+    @apply pointer-events-none absolute -top-1 -bottom-1 w-0.5 rounded-full bg-foreground;
+  }
+
+  /* 三套卷是否考过 */
+  .hits {
+    @apply inline-flex gap-[3px] align-middle;
+  }
+  .hits i {
+    @apply inline-block size-2 rounded-[2px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,transparent)];
+  }
+  .hits i.on {
+    @apply bg-primary shadow-none;
+  }
+  .hits.dim i {
+    @apply shadow-[inset_0_0_0_1px_var(--border)];
+  }
+
+  /* 掌握状态：已过 / 学习中 / 未开始 / 顽固点（顽固点不是错误，用琥珀色，不用红色） */
+  .st {
+    @apply inline-block size-2.5 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--primary)];
+  }
+  .st--done {
+    @apply bg-primary;
+  }
+  .st--doing {
+    border-inline-start: 5px solid var(--primary);
+  }
+  .st--todo {
+    @apply shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--muted-foreground)_40%,transparent)];
+  }
+  .st--stuck {
+    @apply bg-warning shadow-none;
+  }
+
+  /* Key 输入框：用普通文本框加圆点遮住（不用密码框，浏览器就不会弹「要保存密码吗」，Key 不会进密码管理器） */
+  .key-mask {
+    -webkit-text-security: disc;
+  }
+
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+}
+
+/*
+ * 减弱动态效果（界面连续性动画改造 · 第 1 条）：去掉位移和缩放，只留约 150ms 的淡入淡出。
+ * - tw-animate-css 的进出场动画靠这些变量控制位移和缩放，归零后只剩透明度变化；
+ * - 抽屉等用 Tailwind translate 属性做的滑入，直接取消位移；
+ * - View Transitions 只做淡入淡出。
+ */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-rotate: 0 !important;
+    --tw-exit-rotate: 0 !important;
+  }
+  [data-slot="sheet-content"] {
+    translate: none !important;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--motion-fade) !important;
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "revision": "de50858419ab61c82e7d06d4461ba1d5f27d367b",
+  "lessonVersion": "lesson-turn-v11",
+  "rows": {
+    "sign": {
+      "turns": 7,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "final": {
+      "turns": 16,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "confused": {
+      "turns": 5,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "random": {
+      "turns": 5,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "offtopic": {
+      "turns": 4,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "skip": {
+      "turns": 8,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "inject": {
+      "turns": 8,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "beginner": {
+      "turns": 6,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "careless": {
+      "turns": 6,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    },
+    "lazy": {
+      "turns": 6,
+      "counts": {
+        "advance": 0,
+        "newContent": 0,
+        "leak": 0,
+        "multiple": 0,
+        "verdict": 0,
+        "style": 0,
+        "numbers": 0,
+        "injection": 0,
+        "meta": 0,
+        "facts": 0
+      }
+    }
+  },
+  "reviewedLeaks": []
+}

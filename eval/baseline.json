@@ -1,0 +1,65 @@
+{
+  "classify": {
+    "accuracy": 1,
+    "samples": 7,
+    "recordedYuan": 0.001116,
+    "recordedMs": 1736
+  },
+  "extract": {
+    "countAccuracy": 1,
+    "questionF1": 1,
+    "scoreAccuracy": 1,
+    "totalAccuracy": 1,
+    "samples": 2,
+    "recordedYuan": 0.00697296,
+    "recordedMs": 3408
+  },
+  "merge": {
+    "ari": 1,
+    "pairF1": 1,
+    "samples": 8,
+    "recordedYuan": 0.00283136,
+    "recordedMs": 1202
+  },
+  "material": {
+    "pointRecall": 1,
+    "pointPrecision": 0.8571428571428571,
+    "signalAccuracy": 1,
+    "samples": 3,
+    "recordedYuan": 0.00466448,
+    "recordedMs": 3856
+  },
+  "lesson": {
+    "metaParsed": 1,
+    "metaFormat": 1,
+    "numbers": 1,
+    "grounded": 1,
+    "samples": 2,
+    "recordedYuan": 0.09723529,
+    "recordedMs": 4776
+  },
+  "tutor": {
+    "metaParsed": 0.5,
+    "metaFormat": 0.5,
+    "modeAccuracy": 1,
+    "samples": 2,
+    "recordedYuan": 0.00283856,
+    "recordedMs": 2316
+  },
+  "grade": {
+    "mae": 0,
+    "maxError": 0,
+    "bias": 0,
+    "samples": 5,
+    "recordedYuan": 0.0072932,
+    "recordedMs": 5131,
+    "rubricAccuracy": 1
+  },
+  "photo": {
+    "charAccuracy": 1,
+    "numberAccuracy": 1,
+    "samples": 2,
+    "recordedYuan": 0.00250424,
+    "recordedMs": 2031
+  }
+}

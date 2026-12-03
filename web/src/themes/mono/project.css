@@ -1,0 +1,18 @@
+/* 项目自己的补充，都从 --foreground / --card 推出来 */
+
+:root,
+.light,
+.default,
+[data-theme="light"],
+[data-theme="default"],
+.dark,
+[data-theme="dark"] {
+  --font-inter: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+
+  /* 自定义语义色：课件高亮、计划页三门课（深灰 / 中灰 / 浅灰） */
+  --highlight: color-mix(in oklab, var(--foreground) 12%, var(--card));
+  --highlight-foreground: var(--foreground);
+  --chart-1: var(--foreground);
+  --chart-2: color-mix(in oklab, var(--foreground) 50%, var(--card));
+  --chart-3: color-mix(in oklab, var(--foreground) 22%, var(--card));
+}

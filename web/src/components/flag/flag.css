@@ -1,0 +1,24 @@
+.reply-flag-trigger,
+.reply-flag-undo {
+  height: 1.5rem;
+}
+
+/* 触屏常留图标和指尖落点。鼠标靠近整条回复或键盘聚焦时显示入口。 */
+@media (hover: none), (pointer: coarse) {
+  .reply-flag-trigger,
+  .reply-flag-undo {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .reply-flag-label {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-flag-message]:not(:hover):not(:focus-within) .reply-flag:not([data-marked], [data-open]),
+  [data-flag-message]:not(:hover):not(:focus-within) .reply-flag-undo {
+    opacity: 0;
+  }
+}

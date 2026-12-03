@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.data/
+*.log
+# 真实试卷、课件只留在本地，不进仓库（版权）
+fixtures/private/
+eval/reports/*.local.md

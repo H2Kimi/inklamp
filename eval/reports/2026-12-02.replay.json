@@ -1,0 +1,565 @@
+{
+  "date": "2026-12-02",
+  "mode": "replay",
+  "results": [
+    {
+      "step": "classify",
+      "samples": [
+        {
+          "id": "limits",
+          "expected": "slides",
+          "actual": "slides"
+        },
+        {
+          "id": "scope",
+          "expected": "outline",
+          "actual": "outline"
+        },
+        {
+          "id": "history-notes",
+          "expected": "notes",
+          "actual": "notes"
+        },
+        {
+          "id": "exam",
+          "expected": "past_paper",
+          "actual": "past_paper"
+        },
+        {
+          "id": "homework",
+          "expected": "exercises",
+          "actual": "exercises"
+        },
+        {
+          "id": "textbook",
+          "expected": "textbook",
+          "actual": "textbook"
+        },
+        {
+          "id": "personal",
+          "expected": "notes",
+          "actual": "notes"
+        }
+      ],
+      "metrics": {
+        "accuracy": 1,
+        "samples": 7,
+        "recordedYuan": 0.001116,
+        "recordedMs": 1736
+      },
+      "checks": [],
+      "calls": 3,
+      "elapsedMs": 9
+    },
+    {
+      "step": "extract",
+      "samples": [
+        {
+          "id": "calculus",
+          "expected": {
+            "count": 3,
+            "scores": [
+              3,
+              4,
+              6
+            ],
+            "total": 13
+          },
+          "actual": {
+            "count": 3,
+            "scores": [
+              3,
+              4,
+              6
+            ],
+            "total": 13
+          }
+        },
+        {
+          "id": "history",
+          "expected": {
+            "count": 3,
+            "scores": [
+              2,
+              2,
+              8
+            ],
+            "total": 12
+          },
+          "actual": {
+            "count": 3,
+            "scores": [
+              2,
+              2,
+              8
+            ],
+            "total": 12
+          }
+        }
+      ],
+      "metrics": {
+        "countAccuracy": 1,
+        "questionF1": 1,
+        "scoreAccuracy": 1,
+        "totalAccuracy": 1,
+        "samples": 2,
+        "recordedYuan": 0.00697296,
+        "recordedMs": 3408
+      },
+      "checks": [],
+      "calls": 2,
+      "elapsedMs": 7
+    },
+    {
+      "step": "merge",
+      "samples": [
+        {
+          "id": "820b852d08b7c5a5",
+          "expected": "二阶行列式求值",
+          "actual": "行列式的计算"
+        },
+        {
+          "id": "d91ca95c454e5891",
+          "expected": "整理并求解矩阵方程",
+          "actual": "解矩阵方程"
+        },
+        {
+          "id": "c05f64ab830b2286",
+          "expected": "行化简求秩",
+          "actual": "矩阵的秩"
+        },
+        {
+          "id": "a0f0fd673cffb2d0",
+          "expected": "求给定矩阵的逆",
+          "actual": "逆矩阵的求法"
+        },
+        {
+          "id": "5acec412abcfb082",
+          "expected": "行化简求秩",
+          "actual": "矩阵的秩"
+        },
+        {
+          "id": "1abbd967accccd4b",
+          "expected": "求给定矩阵的逆",
+          "actual": "逆矩阵的求法"
+        },
+        {
+          "id": "3cf94d3b74037559",
+          "expected": "二阶行列式求值",
+          "actual": "行列式的计算"
+        },
+        {
+          "id": "a25833155b2aee60",
+          "expected": "整理并求解矩阵方程",
+          "actual": "解矩阵方程"
+        }
+      ],
+      "metrics": {
+        "ari": 1,
+        "pairF1": 1,
+        "samples": 8,
+        "recordedYuan": 0.00283136,
+        "recordedMs": 1202
+      },
+      "checks": [],
+      "calls": 1,
+      "elapsedMs": 11
+    },
+    {
+      "step": "material",
+      "samples": [
+        {
+          "id": "limits",
+          "expected": [
+            {
+              "names": [
+                "重要极限"
+              ],
+              "page": 1
+            },
+            {
+              "names": [
+                "四则运算",
+                "极限运算律"
+              ],
+              "page": 2
+            }
+          ],
+          "actual": [
+            {
+              "name": "第一个重要极限",
+              "refs": [
+                {
+                  "sourceId": "limits",
+                  "page": 1,
+                  "role": "slides",
+                  "developedChars": 33
+                }
+              ]
+            },
+            {
+              "name": "第二个重要极限",
+              "refs": [
+                {
+                  "sourceId": "limits",
+                  "page": 1,
+                  "role": "slides",
+                  "developedChars": 33
+                }
+              ]
+            },
+            {
+              "name": "极限的四则运算",
+              "refs": [
+                {
+                  "sourceId": "limits",
+                  "page": 2,
+                  "role": "slides",
+                  "developedChars": 42
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scope",
+          "expected": [
+            {
+              "names": [
+                "条件概率"
+              ],
+              "page": 1,
+              "signal": "must"
+            },
+            {
+              "names": [
+                "贝叶斯",
+                "贝叶士"
+              ],
+              "page": 2,
+              "signal": "exclude"
+            }
+          ],
+          "actual": [
+            {
+              "name": "条件概率",
+              "refs": [
+                {
+                  "sourceId": "scope",
+                  "page": 1,
+                  "role": "outline",
+                  "signal": "must"
+                }
+              ]
+            },
+            {
+              "name": "贝叶斯公式",
+              "refs": [
+                {
+                  "sourceId": "scope",
+                  "page": 2,
+                  "role": "outline",
+                  "signal": "exclude"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "history-notes",
+          "expected": [
+            {
+              "names": [
+                "洋务"
+              ],
+              "page": 1
+            },
+            {
+              "names": [
+                "戊戌",
+                "百日维新",
+                "维新运动"
+              ],
+              "page": 2
+            }
+          ],
+          "actual": [
+            {
+              "name": "洋务运动的自强与求富",
+              "refs": [
+                {
+                  "sourceId": "history-notes",
+                  "page": 1,
+                  "role": "notes",
+                  "developedChars": 48
+                }
+              ]
+            },
+            {
+              "name": "戊戌维新运动的时间线",
+              "refs": [
+                {
+                  "sourceId": "history-notes",
+                  "page": 2,
+                  "role": "notes",
+                  "developedChars": 47
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "pointRecall": 1,
+        "pointPrecision": 0.8571428571428571,
+        "signalAccuracy": 1,
+        "samples": 3,
+        "recordedYuan": 0.00466448,
+        "recordedMs": 3856
+      },
+      "checks": [],
+      "calls": 3,
+      "elapsedMs": 7
+    },
+    {
+      "step": "lesson",
+      "samples": [
+        {
+          "id": "sample-det",
+          "expected": {
+            "p": 8,
+            "q": -3,
+            "D": 11,
+            "basis": "没有往年卷"
+          },
+          "actual": {
+            "parsed": true,
+            "format": true,
+            "numbers": [
+              true,
+              true,
+              true
+            ],
+            "grounded": true
+          }
+        },
+        {
+          "id": "pack-det",
+          "expected": {
+            "p": 4,
+            "q": 6,
+            "D": -2,
+            "basis": "没有往年卷"
+          },
+          "actual": {
+            "parsed": true,
+            "format": true,
+            "numbers": [
+              true,
+              true,
+              true
+            ],
+            "grounded": true
+          }
+        }
+      ],
+      "metrics": {
+        "metaParsed": 1,
+        "metaFormat": 1,
+        "numbers": 1,
+        "grounded": 1,
+        "samples": 2,
+        "recordedYuan": 0.0064456,
+        "recordedMs": 4776
+      },
+      "checks": [],
+      "calls": 2,
+      "elapsedMs": 9
+    },
+    {
+      "step": "tutor",
+      "samples": [
+        {
+          "id": "explain-sign",
+          "expected": {
+            "mode": "explain",
+            "answer": 11
+          },
+          "actual": {
+            "parsed": true,
+            "format": true,
+            "appropriate": true
+          }
+        },
+        {
+          "id": "guide-sign",
+          "expected": {
+            "mode": "guide",
+            "answer": -2
+          },
+          "actual": {
+            "parsed": false,
+            "format": false,
+            "appropriate": true
+          }
+        }
+      ],
+      "metrics": {
+        "metaParsed": 0.5,
+        "metaFormat": 0.5,
+        "modeAccuracy": 1,
+        "samples": 2,
+        "recordedYuan": 0.00283856,
+        "recordedMs": 2316
+      },
+      "checks": [],
+      "calls": 2,
+      "elapsedMs": 2
+    },
+    {
+      "step": "grade",
+      "samples": [
+        {
+          "id": "conditional-full",
+          "expected": {
+            "points": [
+              2,
+              2,
+              2
+            ],
+            "score": 6
+          },
+          "actual": {
+            "points": [
+              2,
+              2,
+              2
+            ],
+            "score": 6
+          }
+        },
+        {
+          "id": "conditional-partial",
+          "expected": {
+            "points": [
+              2,
+              0,
+              0
+            ],
+            "score": 2
+          },
+          "actual": {
+            "points": [
+              2,
+              0,
+              0
+            ],
+            "score": 2
+          }
+        },
+        {
+          "id": "conditional-result",
+          "expected": {
+            "points": [
+              0,
+              0,
+              2
+            ],
+            "score": 2
+          },
+          "actual": {
+            "points": [
+              0,
+              0,
+              2
+            ],
+            "score": 2
+          }
+        },
+        {
+          "id": "industry-partial",
+          "expected": {
+            "points": [
+              2,
+              2,
+              0,
+              0
+            ],
+            "score": 4
+          },
+          "actual": {
+            "points": [
+              2,
+              2,
+              0,
+              0
+            ],
+            "score": 4
+          }
+        },
+        {
+          "id": "industry-zero",
+          "expected": {
+            "points": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "score": 0
+          },
+          "actual": {
+            "points": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "score": 0
+          }
+        }
+      ],
+      "metrics": {
+        "mae": 0,
+        "maxError": 0,
+        "bias": 0,
+        "rubricAccuracy": 1,
+        "samples": 5,
+        "recordedYuan": 0.0072932,
+        "recordedMs": 5131
+      },
+      "checks": [],
+      "calls": 5,
+      "elapsedMs": 3
+    },
+    {
+      "step": "photo",
+      "samples": [
+        {
+          "id": "algebra-card",
+          "expected": "随堂练习\n1.（3 分）填写结果：12 − 5 = ____。\n2.（4 分）已知 a = −3，写出 2a。",
+          "actual": "随堂练习\n1. （3 分）填写结果：$12-5=$____。\n2. （4 分）已知 $a=-3$，写出 $2a$。"
+        },
+        {
+          "id": "probability-card",
+          "expected": "概率速记\n甲组 12 人，乙组 15 人。\n同时参加两组的有 7 人。\n只在乙组内抽取 1 人。",
+          "actual": "概率速记\n甲组 12 人，乙组 15 人。\n同时参加两组的有 7 人。\n只在乙组内抽取 1 人。"
+        }
+      ],
+      "metrics": {
+        "charAccuracy": 1,
+        "numberAccuracy": 1,
+        "samples": 2,
+        "recordedYuan": 0.00250424,
+        "recordedMs": 2031
+      },
+      "checks": [],
+      "calls": 2,
+      "elapsedMs": 5
+    }
+  ],
+  "errors": [],
+  "spentYuan": 0,
+  "balanceDeltaYuan": null,
+  "elapsedMs": 56
+}
