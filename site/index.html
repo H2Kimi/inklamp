@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="开源、装在自己电脑上的期末复习台：把往年卷、课件和笔记讲成一节一节的课。">
+<meta name="description" content="为大学生期末考试/期初重考急救而生的AI辅助智能复习台：把往年卷、课件和笔记讲成一节一节的课。">
 <title>Inklamp 灯下 · 期末复习台</title>
 <style>
 :root{
@@ -89,8 +89,8 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
   <div class="name">Inklamp · 灯下</div>
   <h1 class="serif">把往年卷、课件和笔记，讲成一节一节的课</h1>
   <p class="motto serif">悟已往之不谏，知来者之可追。</p>
-  <p class="lead">Inklamp 是一个装在自己电脑上的期末复习台，给期末和补考前的大学生用。它先从你的资料里算出考什么，再按离考试还剩几天排出复习路线，然后由 AI 老师一节一节带你学；每段学完要过一道检查题才往下走。</p>
-  <div class="meta">开源（MIT）· 本地运行 · Windows / macOS</div>
+  <p class="lead">Inklamp 是为大学生期末考试/期初重考急救而生的AI辅助智能复习台。它先从你的资料里算出考什么，再按离考试还剩几天排出复习路线，然后由 AI 老师一节一节带你学；每段学完要过一道检查题才往下走。</p>
+  <div class="meta">开源（MIT）· Windows / macOS</div>
   <div class="actions">
     <a class="btn primary" href="https://github.com/H2Kimi7/inklamp/releases/latest">下载</a>
     <a class="btn" href="https://github.com/H2Kimi7/inklamp">GitHub 仓库</a>
@@ -108,7 +108,6 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
     <tr><td>学会没有</td><td>AI 说「懂了吗」，你说懂了</td><td>每段一道检查题，答错就拆成小步再练，过关才往下走</td></tr>
     <tr><td>答案对不对</td><td>模型说了算</td><td>能算的题由程序算标准答案、判对错；图上的点和面积也由程序算</td></tr>
     <tr><td>记不记得你</td><td>换个对话就忘了</td><td>记得你学过什么、哪里错过、问过什么，下节课会联系起来</td></tr>
-    <tr><td>资料放在哪</td><td>存在聊天网站的服务器上</td><td>资料、记录和 Key 存在你自己的电脑上；分析和上课时只发给你自己选的模型</td></tr>
   </tbody>
 </table>
 
@@ -134,7 +133,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
 </div>
 
 <h2>功能</h2>
-<p class="sub">下面都是现在已经能用的。</p>
+<p class="sub">通过AI智能体辅助制定最高效的复习计划，对症下药快速抢分。</p>
 <div class="grid">
 
   <div class="card">
@@ -218,43 +217,8 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
   </div>
 </div>
 
-<h2>特色一：讲得对优先</h2>
-<p class="sub">0 基础的学生分辨不出老师讲错了，所以凡是程序能核对的，都不交给模型。</p>
-<div class="split">
-  <div class="card prog">
-    <h3>程序管的</h3>
-    <ul>
-      <li>标准答案和判对错</li>
-      <li>例题的数字和中间结果</li>
-      <li>函数图上的点、切线、交点、面积</li>
-      <li>这一段能不能往下走</li>
-      <li>老师出的题有没有把答案带出来</li>
-      <li>复习路线怎么排</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>模型管的</h3>
-    <ul>
-      <li>用什么说法讲、怎么举例</li>
-      <li>回答你的追问</li>
-      <li>看你哪一步想错了</li>
-      <li>换一种讲法再讲一遍</li>
-    </ul>
-    <p class="muted small" style="margin-top:12px">这部分也有把关：公共课的讲解稿事先审过，上课以它为底稿；你标记「讲得不对」的段落由更强的模型事后核对；模拟学生每节课逐句查事实错误。</p>
-  </div>
-</div>
-<p style="margin-top:20px">每次改动都会跑一遍自动检查，其中有一组「模拟学生」：让 10 类学生自动上课（零基础、一直没懂、乱答、只报最后答案、中途问别的、要求跳过、要求直接判对……），检查老师有没有没过关就往下推、作答前泄露答案、被学生带跑等。</p>
-
-<h2>特色二：在自己电脑上，用自己的模型</h2>
+<h2>模型和安装</h2>
 <div class="grid">
-  <div class="card">
-    <h3>数据存在自己电脑上</h3>
-    <ul>
-      <li>资料、做题记录、模型 Key 都存在本机；分析和上课时，内容只发给你自己选的模型服务</li>
-      <li>后端只在本机访问，不对局域网开放</li>
-      <li>没有账号、没有云端</li>
-    </ul>
-  </div>
   <div class="card">
     <h3>模型自己选</h3>
     <ul>
@@ -263,13 +227,13 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
       <li>读三套卷子大约几分钱，上一节课两三分钱；设置页能看花了多少、设上限</li>
     </ul>
   </div>
-  <div class="card wide">
+  <div class="card">
     <h3>安装</h3>
     <p>Windows 10/11 安装包、macOS（Apple 芯片和 Intel）App，也有解压即用的便携版。打开后在首页粘贴 Key 就能开始；不想马上填 Key，可以先看示例课。</p>
   </div>
 </div>
 
-<h2>特色三：安静的界面</h2>
+<h2>安静的界面</h2>
 <ul>
   <li>浅色是暖白纸面配墨蓝，深色是暖黑底配琥珀色，只在关键处用强调色</li>
   <li>界面不放多余说明，让布局自己说话；首页空着时只有一句「悟已往之不谏，知来者之可追」</li>
