@@ -6,7 +6,7 @@ import type { LlmContentPart, LlmJsonRequest } from '@exam/core'
 import { type BudgetStatus, budgetApiError, budgetSetting, budgetStatus, parseBudgetInput, writeBudget } from './budget.ts'
 import type { AppContext } from './context.ts'
 import { ApiError, needKey } from './errors.ts'
-import { type CallContext, type ModelCredential, type ModelSettings, type RoutedClient, environmentCredential, legacyCredential, llmForCredential, llmInfo, modelSettings, reviewGenerated, trackLlm, trackedStream } from './llm.ts'
+import { type CallContext, type ModelCredential, type ModelSettings, type RoutedClient, environmentCredential, fetchModelList, legacyCredential, llmForCredential, llmInfo, modelListConnection, modelSettings, reviewGenerated, trackLlm, trackedStream } from './llm.ts'
 import { getMeta, setMeta, totalLlmCost } from './repo.ts'
 import { configureUpdates } from './update/service.ts'
 import { visionYuanPerPage } from './vision-price.ts'
@@ -437,6 +437,16 @@ function createKeyService(ctx: AppContext, env: NodeJS.ProcessEnv, send: typeof 
   return {
     spentBefore, details, status: store.status, budget: budgetInfo, setBudget, hybridStatus, setHybrid,
     discover: () => llmMod.discoverLocalModels(send),
+    listModels(input: unknown, signal?: AbortSignal) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ApiError(400, '请检查连接设置。')
+      const body = objectOf(input)
+      if (llmMod.isLocalProvider(body.provider)) throw new ApiError(400, '请用「找本机模型」选择电脑上的模型。')
+      const connection = Object.hasOwn(body, 'key')
+        ? modelListConnection(body, requireKey(body.key))
+        : draft(body)
+      if (!connection.key) throw new ApiError(400, '请先粘贴模型 Key。')
+      return fetchModelList(connection, send, signal)
+    },
     /** 当前连接（不含 Key），报价用 */
     settings: (): ModelSettings | undefined => {
       const credential = store.credential()

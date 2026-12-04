@@ -871,3 +871,8 @@ Hono + `@hono/node-server`，`node:sqlite`，数据在仓库根 `.data/`（`app.
 - 公开仓库的发行标签须为 `v` 加 `PACKAGE_VERSION`，指向 `main` 历史中的提交。手动运行使用同一标签，或使用正好位于该标签的 `main`。托管运行机生成 Windows x64 安装器、Mac Intel 和 Apple 芯片版 ZIP。完整 SHA-256 清单取自最终下载文件。工作流只创建草稿，正式发布由维护者确认。
 - `node scripts/build-app.ts win prepare <新目录>` 生成程序暂存树及 `unsigned/Inklamp.exe`、`unsigned/卸载.exe`。第一次 NSIS 编译用 `!uninstfinalize` 导出卸载原件。SignPath 分两次按 GitHub 构建产物编号受理请求。第一次返回的两个文件放进同一工作目录的 `signed/`。`win installer <目录> signed` 封装指定主程序并把指定卸载程序交回 NSIS，第二次请求签署安装器。缺配置用 `unsigned`。签名、封装或验签出错时中止。Windows 运行机实际安装后逐一核对两个原件的哈希，签名版还检查三个程序的发布者和签名有效性。
 - 阶段目录一次只用于一个版本和一种签名状态。压缩逐文件释放暂存空间，完整载荷与卸载原件一起就绪后可重试 NSIS。中途压缩失败须换新目录重新准备。原有 `npm run build:app:win`、`npm run build:app:mac` 和产物名沿用。Mac 也可按 `mac x64`、`mac arm64` 单独构建。`INKLAMP_BUILD_TEMP`、`INKLAMP_BUILD_OUTPUT` 可指定暂存与输出目录，默认仍为 `.data/packaging` 和 `dist/app`。[发布流程](../CONTRIBUTING.md#发布桌面版) · [代码签名政策](../CODE_SIGNING_POLICY.md)
+
+### 2026-12-04 · M4-F 中转站模型目录
+
+- 已登录的本机页面可调用 `POST /api/llm/models`，用待连接或本机已保存的凭据获取 `{ models: string[] }`。目录和连接测试共用地址规则，省略 Key 时须匹配原服务商、协议和地址。列型号不发对话，也不写入模型设置或用量表。
+- 设置页与首次接入卡片共用文字、看图型号选择。中转站和 OpenRouter 由学生点「获取模型列表」，两栏共用这次结果。换连接后须重新获取。目录失败可以手填，最终型号通过已有的「接上」流程验证并保存。接口约束与实测见 [M4-F](M4F.md)。

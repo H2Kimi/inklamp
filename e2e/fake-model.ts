@@ -65,6 +65,13 @@ export async function startModel() {
   const errors: string[] = []
   const server = createServer(async (req, res) => {
     try {
+      if (req.method === 'GET' && req.url === '/v1/models') {
+        assert.ok(req.headers.authorization === 'Bearer inklamp-local-example', '列型号缺少本轮测试凭据')
+        calls.push('获取模型列表')
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ data: [{ id: 'inklamp-classroom' }, { id: 'inklamp-vision' }] }))
+        return
+      }
       assert.ok(req.method === 'POST' && req.url === '/v1/chat/completions', '连接地址或请求方法有变')
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)

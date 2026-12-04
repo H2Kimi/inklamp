@@ -1,4 +1,4 @@
-import { request } from './client'
+import { request } from './client.ts'
 
 export type ModelProtocol = 'openai' | 'anthropic'
 
@@ -52,6 +52,19 @@ export interface ModelTest {
 
 const PATH = '/api/llm/model'
 
+export const offersModelList = (provider?: string) => provider === 'custom' || provider === 'openrouter'
+
+/** 两个型号共用目录。省略 Key 时由本机服务核对已保存的连接。 */
+export function modelListDraft(provider: string, protocol: ModelProtocol, baseUrl: string, key: string, savedProvider?: string) {
+  const address = baseUrl.trim()
+  const credential = key.trim()
+  if (!offersModelList(provider) || !address || (!credential && provider !== savedProvider)) return undefined
+  return { provider, protocol, baseUrl: address, ...(credential && { key: credential }) }
+}
+
+export const getModelList = async (body: NonNullable<ReturnType<typeof modelListDraft>>, signal?: AbortSignal) =>
+  (await request<{ models: string[] }>('/api/llm/models', { method: 'POST', body, signal })).models
+
 export const getModelStatus = (signal?: AbortSignal) => request<ModelStatus>(PATH, { signal })
 export const getModelProviders = async (signal?: AbortSignal) => (await request<{ providers: ModelProvider[] }>(`${PATH}/providers`, { signal })).providers
 export const identifyModel = (key: string, signal?: AbortSignal) =>
@@ -63,4 +76,4 @@ export const saveModel = (body: ModelDraft, verification: string) =>
 export const clearModel = () => request<ModelStatus>(PATH, { method: 'DELETE' })
 
 // 判断「没接上 AI / 模型看不了图片」的错误：纯函数放在 model-errors.ts（web/tests 直接测）
-export { modelKeyRequired, modelVisionRequired } from './model-errors'
+export { modelKeyRequired, modelVisionRequired } from './model-errors.ts'

@@ -131,6 +131,7 @@ cd web && npm run dev       # 终端 2：Vite 5173，把 /api 和 /login 代理�
 | GET | `/api/llm/model` | 未设返回 `{ source: 'none' }`。已设返回 `{ source, masked, provider, protocol, baseUrl, model, visionModel, suggestedVisionModel, promptCache, providerName, priceEstimated, visionYuanPerPage }`，其中 `source` 为 `saved` 或 `environment`。`priceEstimated`：中转站，或文字 / 看图型号不在价格表里，花费按估算（设置页提示「价格按估算」）。`visionYuanPerPage`：按当前看图模型，识别典型一页（约 1000×1400）没走缓存时大约多少钱（元）；不能看图时为 `null` |
 | GET | `/api/llm/model/providers` | `{ providers: [{ id, name, protocol, baseUrl, model, visionModel, keyUrl?, free }] }`，含十家服务商及 `custom` |
 | POST | `/api/llm/model/identify` | 请求 `{ key }`，返回 `{ provider, candidates }`。明确格式返回服务商 ID，歧义或未知格式返回 `provider: null` 及候选列表。本机处理 |
+| POST | `/api/llm/models` | 获取可选型号。请求 `{ provider?, protocol?, baseUrl?, key? }`，返回 `{ models: string[] }`。文字和看图输入框共用此目录 |
 | POST | `/api/llm/model/test` | 请求待保存的设置，或者传 `{}` 检查当前生效的设置。返回 `{ available, balances, limitRemainingUsd?, verification? }` |
 | POST | `/api/llm/model` | 请求相同的设置加 `verification`，保存并返回当前状态。成功的测试凭据有效 5 分钟，绑定 Key 和整组设置 |
 | DELETE | `/api/llm/model` | 清除设置页保存的模型，返回 `{ source: 'none' }` |
@@ -144,6 +145,12 @@ cd web && npm run dev       # 终端 2：Vite 5173，把 /api 和 /login 代理�
 预设型号、价格、功能差异、免费条件和未核实项见 [服务商注册表](../packages/core/src/llm/providers.ts)。2026-12-02 查阅官方文档。新调用在旧 `llm_calls.model` 列按 `provider:model` 保存。费用按实际使用的型号估算：中转站和 OpenRouter 上的型号按名字去各家预设里找官方价（`gpt-4o-mini`、`openai/gpt-4o-mini`、`anthropic/claude-haiku-5-5`）；都找不到按兜底价（输入 ¥20 / 输出 ¥100 每百万，预设里最贵的一档）。「开始分析」和照片识别的报价都按当前设置的服务商和型号算（M2 合并后补）。
 
 中转站地址（M2 合并后补）：学生在设置页填的中转站地址只有域名时补成 `/v1`（Chat Completions 和 Messages 都补，官方 SDK 和常见客户端都按这个习惯拼）；填了完整接口时照填的；已经保存的设置读出来不再猜。
+
+列型号时，新的中转站连接传 `provider: "custom"`、`protocol: "openai" | "anthropic"`、`baseUrl` 和 `key` 即可。OpenRouter 可传 `provider: "openrouter"` 和 `key` 使用预设地址。已有连接可传 `{}`，或带上原服务商、协议和地址并省略 `key`。换到另一组连接时须重新粘贴 Key。新地址与接上时共用补全规则，例如 `https://relay.example` 会请求 `https://relay.example/v1/models`。
+
+后端发送 `GET {baseUrl}/models`，OpenAI 兼容使用 Bearer，Anthropic 兼容使用 `x-api-key` 和 `anthropic-version`。整个目录限时 10 秒，解压后的响应累计最多 4 MiB，只接受 JSON，遇到重定向即停止。Anthropic 明确标记还有下一页时，在原端点使用 `after_id` 继续，最多 64 页。返回值只取可用的 `data[].id`，去重后按常见聊天型号、其他型号、明显的非聊天型号分组排序。名单本身无法证明模型能看图。列目录只读，点「接上」才测试并保存。
+
+输入、地址或 Key 有误返回 400。目录缺失、为空或格式不对也返回 400，页面提示手填。限流返回 429。连接中断、超时或超出大小限制返回 502。上游的错误正文不会进入本机报错。
 
 本地缓存键：DeepSeek 不带连接范围，和 M1 一样（从 M1 升级上来重新接上 Key，以前分析过的卷子、识别过的页照样命中）；其他服务商带上服务商、协议和地址。报价用 core 的 `jsonCacheKey` 算键，和客户端同一份算法。
 

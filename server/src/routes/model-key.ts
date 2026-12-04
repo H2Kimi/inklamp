@@ -34,6 +34,7 @@ export function modelKeyRoutes(ctx: AppContext): Hono {
     return c.json(modelKeyService(ctx).identify(body?.key))
   })
   routes.post('/llm/model/test', async (c) => c.json(await modelKeyService(ctx).testDraft(await jsonBody(c))))
+  routes.post('/llm/models', async (c) => c.json({ models: await modelKeyService(ctx).listModels(await jsonBody(c), c.req.raw.signal) }))
   routes.post('/llm/model/discover', async (c) => c.json({ models: await modelKeyService(ctx).discover() }))
   routes.get('/llm/model/hybrid', (c) => c.json(modelKeyService(ctx).hybridStatus()))
   routes.put('/llm/model/hybrid', async (c) => c.json(modelKeyService(ctx).setHybrid(await jsonBody(c))))

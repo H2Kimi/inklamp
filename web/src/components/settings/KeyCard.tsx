@@ -9,7 +9,7 @@
 import { ChevronDown } from '@gravity-ui/icons'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
-  clearModel, getModelProviders, identifyModel, modelKeyRequired, saveModel, testModel,
+  clearModel, getModelList, getModelProviders, identifyModel, modelKeyRequired, modelListDraft, offersModelList, saveModel, testModel,
   type ModelDraft, type ModelProtocol, type ModelProvider, type ModelTest, type SavedModel,
 } from '../../api/model'
 import { providerName, reloadModelStatus, setModelStatus, setModelTest, useModelStatus } from '../../api/modelStore'
@@ -27,6 +27,7 @@ import { Input } from '../ui/input'
 import { NativeSelect, NativeSelectOption } from '../ui/native-select'
 import { Spinner } from '../ui/spinner'
 import LocalModels, { ModelQuality } from './LocalModels'
+import ModelNameInput from './ModelNameInput'
 
 type AdvancedDraft = Pick<ModelDraft, 'baseUrl' | 'model' | 'visionModel' | 'protocol' | 'promptCache'>
 
@@ -87,9 +88,10 @@ function KeyLinks({ providers, open }: { providers: ModelProvider[]; open: boole
   )
 }
 
-function AdvancedFields({ preset, saved, fields, update, expanded, setExpanded, disabled }: {
+function AdvancedFields({ preset, saved, apiKey, fields, update, expanded, setExpanded, disabled }: {
   preset: ModelProvider
   saved?: SavedModel
+  apiKey: string
   fields: AdvancedDraft
   update: (patch: AdvancedDraft) => void
   expanded: boolean
@@ -99,6 +101,16 @@ function AdvancedFields({ preset, saved, fields, update, expanded, setExpanded, 
   const id = useId()
   const base = saved ?? preset
   const protocol = fields.protocol ?? base.protocol
+  const baseUrl = fields.baseUrl ?? base.baseUrl
+  const draft = useMemo(() => modelListDraft(preset.id, protocol, baseUrl, apiKey, saved?.provider),
+    [preset.id, protocol, baseUrl, apiKey, saved?.provider])
+  const [requested, setRequested] = useState<typeof draft>()
+  const list = useApi((signal) => getModelList(draft!, signal), [draft], { enabled: !!draft && requested === draft })
+  const models = list.error ? undefined : list.data
+  const listButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (models && document.activeElement === listButton.current) document.getElementById(`${id}-model`)?.focus()
+  }, [models, id])
   return (
     <Collapsible isExpanded={expanded} onExpandedChange={setExpanded} className="group/advanced">
       <CollapsibleTrigger className="inline-flex w-fit items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -123,19 +135,28 @@ function AdvancedFields({ preset, saved, fields, update, expanded, setExpanded, 
           )}
           <Field data-disabled={disabled || undefined}>
             <FieldLabel htmlFor={`${id}-base`}>连接地址</FieldLabel>
-            <Input id={`${id}-base`} value={fields.baseUrl ?? base.baseUrl} onChange={(e) => update({ baseUrl: e.target.value })} disabled={disabled}
+            <Input id={`${id}-base`} value={baseUrl} onChange={(e) => update({ baseUrl: e.target.value })} disabled={disabled}
               placeholder="粘贴服务商给出的地址" autoComplete="off" spellCheck={false} />
           </Field>
           <Field data-disabled={disabled || undefined}>
-            <FieldLabel htmlFor={`${id}-model`}>文字模型</FieldLabel>
-            <Input id={`${id}-model`} value={fields.model ?? base.model} onChange={(e) => update({ model: e.target.value })} disabled={disabled}
-              placeholder="填写服务商给出的名称" autoComplete="off" spellCheck={false} />
+            <div className="flex flex-wrap items-center gap-x-3">
+              <FieldLabel htmlFor={`${id}-model`}>文字模型</FieldLabel>
+              {draft && (
+                <Button ref={listButton} size="xs" variant="link" className="h-6 px-0" isDisabled={disabled} isPending={list.loading}
+                  onPress={() => requested === draft ? void list.reload() : setRequested(draft)}>
+                  {list.loading ? '正在获取…' : models ? '重新获取' : '获取模型列表'}
+                </Button>
+              )}
+            </div>
+            <ModelNameInput id={`${id}-model`} label="文字模型" value={fields.model ?? base.model} models={models}
+              onChange={(model) => update({ model })} disabled={disabled} placeholder="填写服务商给出的名称" />
+            {list.error && <p className="text-sm text-muted-foreground" role="alert">{list.error.message}</p>}
           </Field>
           <Field data-disabled={disabled || undefined}>
             <FieldLabel htmlFor={`${id}-vision`}>看图模型</FieldLabel>
-            <Input id={`${id}-vision`} value={fields.visionModel === undefined ? base.visionModel ?? '' : fields.visionModel ?? ''}
-              onChange={(e) => update({ visionModel: e.target.value || null })} disabled={disabled}
-              placeholder="留空就不能识别照片" autoComplete="off" spellCheck={false} />
+            <ModelNameInput id={`${id}-vision`} label="看图模型" models={models}
+              value={fields.visionModel === undefined ? base.visionModel ?? '' : fields.visionModel ?? ''}
+              onChange={(name) => update({ visionModel: name || null })} disabled={disabled} placeholder="留空就不能识别照片" />
           </Field>
           {protocol === 'anthropic' && (
             <Field orientation="horizontal" data-disabled={disabled || undefined}>
@@ -152,7 +173,7 @@ function AdvancedFields({ preset, saved, fields, update, expanded, setExpanded, 
 
 /**
  * 粘贴 Key → 连一下 → 连得上就保存。
- * 认得出是哪家、没改高级设置时，粘贴完自动连；中转站或改了高级设置，点「接上」再连。
+ * 中转站和 OpenRouter 可以先选型号，点「接上」再连。其他已认出的服务商用默认设置时自动连。
  */
 function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
   providers: ModelProvider[]
@@ -166,7 +187,7 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
   const [input, setInput] = useState('')
   const [chosen, setChosen] = useState<string>()
   const [allProviders, setAllProviders] = useState(false)
-  const [advanced, setAdvanced] = useState(vision)
+  const [advanced, setAdvanced] = useState<boolean>()
   const [fields, setFields] = useState<AdvancedDraft>({})
   const [manualDraft, setManualDraft] = useState<ModelDraft>()
   const key = input.trim()
@@ -177,16 +198,16 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
     return identifyModel(key, signal)
   }, [key], { enabled: key.length >= 8 })
   const recognized = identify.data
-  const provider = providers.find((item) => item.id === (key ? chosen ?? recognized?.provider : saved?.provider))
-  const savedDefaults = key ? undefined : saved
+  const provider = providers.find((item) => item.id === (chosen ?? (key ? recognized?.provider : saved?.provider)))
+  const savedDefaults = !key && provider?.id === saved?.provider ? saved : undefined
   const changed = Object.keys(fields).length > 0
   const draft = useMemo<ModelDraft | undefined>(() => {
     if (!provider) return undefined
-    if (!key) return saved && changed ? fields : undefined
-    if (provider.id === 'custom' && (!fields.baseUrl?.trim() || !fields.model?.trim())) return undefined
+    if (provider.id === 'custom' && (!(fields.baseUrl ?? savedDefaults?.baseUrl)?.trim() || !(fields.model ?? savedDefaults?.model)?.trim())) return undefined
+    if (!key) return savedDefaults && changed ? fields : undefined
     return { key, provider: provider.id, ...(provider.id === 'custom' && { protocol: provider.protocol }), ...fields }
-  }, [provider, key, saved, changed, fields])
-  const automatic = !!draft && !!key && provider?.id !== 'custom' && !changed
+  }, [provider, key, savedDefaults, changed, fields])
+  const automatic = !!draft && !!key && !offersModelList(provider?.id) && !changed
   const test = useApi((signal) => testModel(draft, signal), [draft], { enabled: !!draft && (automatic || manualDraft === draft) })
   const save = useAction(async (draft: ModelDraft, result: ModelTest) => {
     const model = await saveModel(draft, result.verification!)
@@ -208,16 +229,25 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
 
   const changeKey = (value: string) => {
     setInput(value)
+    setManualDraft(undefined)
+    if (chosen === 'custom' || (provider?.id === 'custom' && changed)) {
+      setChosen('custom')
+      if (savedDefaults) {
+        const { baseUrl, protocol, model, visionModel, promptCache } = savedDefaults
+        setFields((old) => ({ baseUrl, protocol, model, visionModel, promptCache, ...old }))
+      }
+      return
+    }
     setChosen(undefined)
+    setAdvanced(undefined)
     setAllProviders(false)
     setFields({})
-    setManualDraft(undefined)
   }
   const choose = (id: string) => {
     setChosen(id)
     setFields({})
     setManualDraft(undefined)
-    if (id === 'custom') setAdvanced(true)
+    setAdvanced(undefined)
   }
   const connect = () => {
     if (!draft || busy) return
@@ -246,7 +276,7 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
           disabled={save.pending}
           type="text"
           className="key-mask"
-          placeholder={saved ? '粘贴新的 Key' : '把 Key 粘贴到这里'}
+          placeholder={offersModelList(saved?.provider) ? '留空沿用已保存的 Key' : saved ? '粘贴新的 Key' : '把 Key 粘贴到这里'}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
@@ -264,6 +294,7 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
           }}
         />
       </Field>
+      {!key && !saved && !chosen && <Button size="xs" variant="link" className="w-fit px-0" onPress={() => choose('custom')}>使用中转站</Button>}
 
       {choices.length > 0 && (
         <div className="grid gap-2">
@@ -282,18 +313,18 @@ function ModelForm({ providers, saved, vision, firstUse, onSave, onCancel }: {
       {provider && (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            {key && <span role="status">{chosen ? '选的是' : '认出是'} {provider.name}</span>}
+            {(key || chosen) && <span role="status">{chosen ? '选的是' : '认出是'} {provider.name}</span>}
             {key && recognized?.provider && provider.id !== 'custom' && (
               <Button size="sm" variant="ghost" className="text-muted-foreground" onPress={() => choose('custom')} isDisabled={busy}>使用中转站</Button>
             )}
-            {key && chosen && (
+            {chosen && (
               <Button size="sm" variant="ghost" className="text-muted-foreground" onPress={() => { setChosen(undefined); setFields({}) }} isDisabled={busy}>
                 重新选择
               </Button>
             )}
           </div>
-          <AdvancedFields preset={provider} saved={savedDefaults} fields={fields} update={(patch) => setFields((old) => ({ ...old, ...patch }))}
-            expanded={advanced} setExpanded={setAdvanced} disabled={save.pending} />
+          <AdvancedFields preset={provider} saved={savedDefaults} apiKey={key} fields={fields} update={(patch) => setFields((old) => ({ ...old, ...patch }))}
+            expanded={advanced ?? (vision || offersModelList(provider.id))} setExpanded={setAdvanced} disabled={save.pending} />
         </>
       )}
 
@@ -425,7 +456,7 @@ export default function KeyCard({ firstUse = false, bare = false, onSaved }: { f
               </Button>
               {model.source === 'saved' && (
                 <>
-                  <Button size="sm" variant="secondary" isDisabled={clear.pending || test.pending} onPress={() => setEditing(true)}>{local ? '换个模型' : '换一个 Key'}</Button>
+                  <Button size="sm" variant="secondary" isDisabled={clear.pending || test.pending} onPress={() => setEditing(true)}>{local ? '换个模型' : offersModelList(model.provider) ? '更换模型或 Key' : '换一个 Key'}</Button>
                   <Button size="sm" variant="ghost" className="text-muted-foreground" isDisabled={test.pending} onPress={() => setAsking(true)}>清除</Button>
                 </>
               )}

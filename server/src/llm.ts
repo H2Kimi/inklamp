@@ -2,6 +2,7 @@
 import { join } from 'node:path'
 import { llm as llmMod } from '@exam/core'
 import type { LlmClient, LlmJsonRequest, LlmJsonResult, LlmUsage } from '@exam/core'
+import { wireHeaders } from '@exam/core/llm/protocol.ts'
 import type { Db } from './db.ts'
 import { type BudgetSource, budgetSetting } from './budget.ts'
 import { ApiError } from './errors.ts'
@@ -110,6 +111,82 @@ export function modelSettings(input: SettingsInput, key: string, legacyDeepSeek 
     provider, protocol, baseUrl: url.href.replace(/\/+$/, ''), model, visionModel,
     promptCache: protocol === 'anthropic' && input.promptCache === true,
   }
+}
+
+/** 列新连接的型号时，学生还没有选文字模型。官方服务仍使用预设的地址校验。 */
+export function modelListConnection({ provider, protocol, baseUrl }: SettingsInput, key: string): Pick<ModelCredential, 'protocol' | 'baseUrl' | 'key'> {
+  if (provider !== 'custom') return { ...modelSettings({ provider, protocol, baseUrl }, key), key }
+  if (protocol !== 'openai' && protocol !== 'anthropic') throw new ApiError(400, '请选择连接方式。')
+  const address = modelAddress(baseUrl, protocol, key, true)
+  return { protocol, baseUrl: address.href.replace(/\/+$/, ''), key }
+}
+
+function modelListRank(name: string): number {
+  const specialized = /embed|rerank|moderation|whisper|transcrib|transcript|stable-diffusion|text-to-(?:image|speech|video)/i
+  const media = /(?:^|[-/_.:])(?:tts|stt|asr|dall-?e|flux|image|imagen|imagegen|midjourney|sdxl|seedream|seedance|cogview|sora|veo|bge)(?:$|[-/_.:\d])/i
+  if (specialized.test(name) || media.test(name)) return 2
+  return /deepseek|gpt|claude|qwen|glm|kimi|moonshot|gemini|doubao/i.test(name) ? 0 : 1
+}
+
+function unavailableModelList() {
+  return new ApiError(400, '这个中转站不提供模型列表，请手填模型名。')
+}
+
+/** 先检查声明的长度，再按实际收到的解压字节计数，分块响应也受同一上限约束。 */
+async function readModelPage(response: Response, remaining: number) {
+  if (response.status === 401 || response.status === 403) throw new ApiError(400, 'Key 不对或没有权限，请核对后再试。')
+  if ([404, 405, 501].includes(response.status)) throw unavailableModelList()
+  if (response.status === 429) throw new ApiError(429, '请求太频繁，请稍后再试。')
+  if (response.status >= 300 && response.status < 500) throw new ApiError(400, '这个地址不对，请检查连接地址。')
+  if (!response.ok) throw new ApiError(502, '连不上模型服务，请稍后再试。')
+  const mime = response.headers.get('content-type')?.split(';')[0].trim()
+  if (!/^application\/(?:[\w.+-]+\+)?json$/i.test(mime ?? '') || !response.body) throw unavailableModelList()
+  const tooLarge = () => new ApiError(502, '模型列表太大，请手填模型名。')
+  if (Number(response.headers.get('content-length')) > remaining) throw tooLarge()
+  const chunks: Uint8Array[] = []
+  let bytes = 0
+  for await (const chunk of response.body) {
+    bytes += chunk.byteLength
+    if (bytes > remaining) throw tooLarge()
+    chunks.push(chunk)
+  }
+  let page
+  try { page = JSON.parse(Buffer.concat(chunks, bytes).toString('utf8')) } catch { throw unavailableModelList() }
+  if (!Array.isArray(page?.data)) throw unavailableModelList()
+  return { page, bytes }
+}
+
+/** 只读型号目录。翻页始终使用原端点，整次获取共用超时和大小上限。 */
+export async function fetchModelList(connection: Pick<ModelCredential, 'protocol' | 'baseUrl' | 'key'>, send: typeof fetch, requestSignal?: AbortSignal) {
+  const { protocol, baseUrl, key } = connection
+  const url = new URL(baseUrl + '/models')
+  const timeout = AbortSignal.timeout(10_000)
+  const signal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout
+  const headers = { ...wireHeaders(protocol, key), Accept: 'application/json' }
+  const names = new Set<string>()
+  const cursors = new Set<string>()
+  let remaining = 4 * 1024 * 1024
+  try {
+    for (;;) {
+      const response = await send(url, { method: 'GET', headers, redirect: 'manual', credentials: 'omit', signal })
+      const { page, bytes } = await readModelPage(response, remaining).finally(() => response.body?.cancel().catch(() => {}))
+      remaining -= bytes
+      for (const row of page.data) {
+        try { names.add(modelName(row?.id, key)) } catch { /* 略过接上时无法使用的名称和回显的凭据。 */ }
+      }
+      if (protocol !== 'anthropic' || page.has_more !== true) break
+      const cursor = page.last_id
+      if (typeof cursor !== 'string' || !names.has(cursor) || cursors.has(cursor) || cursors.size >= 63) throw unavailableModelList()
+      cursors.add(cursor)
+      url.searchParams.set('after_id', cursor)
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(502, timeout.aborted ? '获取模型列表超时，请再试一次。' : '连不上模型服务，请检查地址和网络。')
+  }
+  if (!names.size) throw unavailableModelList()
+  const order = new Intl.Collator('en', { numeric: true })
+  return [...names].sort((a, b) => modelListRank(a) - modelListRank(b) || order.compare(a, b))
 }
 
 export function legacyCredential(key: string, env: NodeJS.ProcessEnv): ModelCredential {
