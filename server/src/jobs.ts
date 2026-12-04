@@ -54,6 +54,7 @@ export interface JobView {
 export interface AnalyzeOptions {
   /** 已经提取过的往年卷也重新提取（同样的输入走缓存，不花钱） */
   reextract?: boolean
+  firstMergeSamples?: 1 | 3 | 5
   vision?: { sourceId: string; double: boolean }
   basis?: AnalysisBasis
   sourceStamp?: string
@@ -247,7 +248,8 @@ export class JobRunner {
       // 分析完直接排课程表，「开始复习」就能进第一节课
       ...(this.syllabusHook ? [{ key: 'syllabus', label: '排课程表' }] : []),
     ]
-    return this.queueJob(courseId, 'analyze', { reextract: opts.reextract, basis, sourceStamp: stamp, outlineStamp }, steps)
+    return this.queueJob(courseId, 'analyze', { reextract: opts.reextract, firstMergeSamples: opts.firstMergeSamples,
+      basis, sourceStamp: stamp, outlineStamp }, steps)
   }
 
   createVisionJob(courseId: string, sourceId: string, pages: number[], double: boolean): JobView {
@@ -518,6 +520,7 @@ export class JobRunner {
         for (const p of effectiveView(db, courseId).points) if (!existing.has(p.id)) existing.set(p.id, p)
       }
       if (existing.size) opts.existing = [...existing.values()]
+      else opts.firstMergeSamples = job.options.firstMergeSamples
       if (outlineText) opts.outlineText = outlineText
       const res = await extract.mergePoints(this.llmFor(job), subset, opts)
       const r = persistMerge(db, courseId, opts.existing ?? [], res, this.nowIso())
@@ -526,12 +529,18 @@ export class JobRunner {
       batches++
       const after = unassignedCounts(papers, effectiveView(db, courseId, papers, 'papers').assignment).reduce((a, b) => a + b, 0)
       if (after >= totalPending) throw new Error('归并没有进展：模型没有给这些题分配考点')
-      this.log(job.id, 'info', `第 ${batches} 批：归类 ${r.assigned} 道题，新建 ${r.created} 个考点`)
+      const initial = res.calls.filter(c => c.kind === 'merge')
+      const failed = initial.filter(c => c.failed).length
+      const cached = res.calls.filter(c => c.cached).length
+      const extra = res.calls.length - initial.length
+      this.log(job.id, failed ? 'warn' : 'info', `第 ${batches} 批归类 ${r.assigned} 道题，新建 ${r.created} 个考点。` +
+        `归并调用 ${initial.length} 次，取得 ${initial.length - failed} 份有效回复` +
+        `${extra ? `，另有 ${extra} 次粒度复核调用` : ''}${cached ? `，共 ${cached} 次直接读取已有回复` : ''}。`)
       const g = res.granularity
       if (g?.before.triggered) {
         const issues = g.before.issues.map((x) => x.message)
         const kept = g.chosen === 'original'
-        const what = g.remedy === 'none' ? '没有补救' : kept ? '补救后没有更好，沿用第一次结果' : `已${g.remedy === 'split' ? '拆分' : '重新归并'}（${g.before.pointCount} → ${g.final.pointCount} 个考点）`
+        const what = g.remedy === 'none' ? '没有补救' : kept ? '保留原归并结果' : `已${g.remedy === 'split' ? '拆分' : '重新归并'}（${g.before.pointCount} → ${g.final.pointCount} 个考点）`
         this.log(job.id, g.error ? 'warn' : 'info', `第 ${batches} 批考点归得太粗：${issues.join('；')}。${what}${g.error ? `；补救失败：${g.error}` : ''}`)
         remedied.push({ batch: batches, chosen: g.chosen, before: g.before.pointCount, after: g.final.pointCount, issues, ...(g.error ? { error: g.error } : {}) })
       }

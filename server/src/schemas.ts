@@ -54,7 +54,10 @@ export const CoursePatch = z
 
 export const SourcePatch = z.object({ role: RoleSchema })
 
-export const AnalyzeBody = z.object({ reextract: z.boolean().optional() }).default({})
+export const AnalyzeBody = z.object({
+  reextract: z.boolean().optional(),
+  firstMergeSamples: z.union([z.literal(1), z.literal(3), z.literal(5)]).optional(),
+}).default({})
 
 const TierSchema = z.enum(['must', 'key', 'low', 'none'])
 

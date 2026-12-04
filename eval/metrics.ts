@@ -93,3 +93,25 @@ export function comparePartitions(a: string[], b: string[]): PairStats {
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 export const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`
+
+/** M1-A 按卷面顺序只计每道题的第一次出现。 */
+export function uniqueIds(papers: { questions: { id: string }[] }[]) {
+  return [...new Set(papers.flatMap(p => p.questions.map(q => q.id)))]
+}
+
+/** M1-A 的金标准 ±25%，上下界都包含在内。 */
+export function okRange(goldCount: number) {
+  return [Math.ceil(goldCount * 0.75), Math.floor(goldCount * 1.25)] as const
+}
+
+/** 每次分析都按同一批题的顺序给标签。每两次只比较一次，重命名考点不影响结果。 */
+export function pairwiseAgreement(partitions: string[][]) {
+  if (partitions.length < 2 || !partitions[0].length) throw new Error('两两比较至少需要两次非空分组')
+  const pairs = partitions.flatMap((a, i) => partitions.slice(i + 1).map((b, j) => {
+    const { ari, f1 } = comparePartitions(a, b)
+    return { first: i + 1, second: i + j + 2, ari, f1 }
+  }))
+  const aris = pairs.map(p => p.ari)
+  const f1s = pairs.map(p => p.f1)
+  return { pairs, meanAri: mean(aris), minAri: Math.min(...aris), meanF1: mean(f1s), minF1: Math.min(...f1s) }
+}

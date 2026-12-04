@@ -27,10 +27,17 @@ export function resolvePortableDataDir(
   platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string, fs: DataDirFs = realFs,
 ): { dataDir: string; migratedFrom?: string; legacy?: boolean } {
   const target = portableDataDir(platform, env, home)
-  if (env.DATA_DIR || fs.exists(target)) return { dataDir: target }
+  if (env.DATA_DIR) return { dataDir: target }
   const path = platform === 'win32' ? win32 : posix
+  const targetExists = fs.exists(target)
+  if (targetExists && fs.exists(path.join(target, 'app.db'))) return { dataDir: target }
   for (const name of LEGACY_PRODUCT_NAMES) {
     const old = path.join(dataParent(platform, env, home), name)
+    // 新目录可能只有外壳遗留的文件。保留两边的文件，继续打开真正有课程的旧库。
+    if (targetExists) {
+      if (fs.exists(path.join(old, 'app.db'))) return { dataDir: old, legacy: true }
+      continue
+    }
     if (!fs.exists(old)) continue
     try {
       fs.rename(old, target)

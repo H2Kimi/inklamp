@@ -262,6 +262,34 @@ test('题多时归并分批：每批结果落库，全部题都有归属', async
   }
 })
 
+test('首次归并开关随任务保存，部分失败日志给出有效回复数，后续批次只归类一次', async t => {
+  const s = await setup({ mergeBatch: 3 })
+  t.after(() => s.cleanup())
+  const c = s.client
+  const course = await c.createCourse()
+  for (const [name, data] of [['甲卷.txt', PAPER_A], ['乙卷.txt', PAPER_B]]) {
+    await c.upload(course.id, [{ name, data }], 'past_paper')
+  }
+  const gate = deferred()
+  s.llm.before = (req, n) => {
+    if (n === 1) return gate.promise
+    if (req.step.endsWith('#s2')) throw new Error('模拟一次失败')
+  }
+  await c.json('POST', `/api/courses/${course.id}/analyze`, 400, { json: { firstMergeSamples: 300 } })
+  const { job } = await c.json('POST', `/api/courses/${course.id}/analyze`, 202, { json: { firstMergeSamples: 3 } })
+  const messages: string[] = []
+  const off = s.handle.ctx.jobs.subscribe(job.id, e => { if (e.type === 'log') messages.push(e.message) })
+  t.after(off)
+  gate.resolve()
+  const done = await c.waitJob(job.id)
+  assert.equal(done.status, 'done')
+  assert.equal(done.options.firstMergeSamples, 3)
+  assert.match(messages.join('\n'), /第 1 批.*归并调用 3 次，取得 2 份有效回复/)
+  assert.match(messages.join('\n'), /第 2 批.*归并调用 1 次，取得 1 份有效回复/)
+  assert.deepEqual(s.llm.calls.filter(r => r.step.startsWith('merge_points')).map(r => r.step),
+    ['merge_points', 'merge_points#s2', 'merge_points#s3', 'merge_points'])
+})
+
 test('分析前置条件：没有可读资料 → 400；没配模型 → 400；取消任务', async () => {
   const s = await setup({ llm: null })
   const c = s.client

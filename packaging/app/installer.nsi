@@ -12,7 +12,10 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "${PRODUCT_NAME}"
 
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
+Var hasStudyData
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${DESKTOP_ID}"
+!define WEB_ASSETS "$INSTDIR\resources\app\web\dist\assets"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${PRODUCT_NAME}.exe"
@@ -55,9 +58,23 @@ Section
   File /oname=inklamp.zip "${PAYLOAD}"
   SetCompress auto
   DetailPrint "正在安装 ${PRODUCT_NAME}…"
+  ; 解压会保留旧文件。后端按文件名查找手机练习工具，旧版的带哈希文件名也会匹配。
+  IfFileExists "${WEB_ASSETS}\inklamp-reader-*.js" 0 unpack
+  CreateDirectory "$PLUGINSDIR\readers"
+  ClearErrors
+  CopyFiles /SILENT "${WEB_ASSETS}\inklamp-reader-*.js" "$PLUGINSDIR\readers"
+  IfErrors install_failed
+  Delete "${WEB_ASSETS}\inklamp-reader-*.js"
+  IfErrors restore_readers
+  unpack:
   nsisunz::Unzip "$PLUGINSDIR\inklamp.zip" "$LOCALAPPDATA\Programs"
   Pop $0
   StrCmp $0 "success" installed
+  restore_readers:
+  IfFileExists "$PLUGINSDIR\readers\*.js" 0 install_failed
+  Delete "${WEB_ASSETS}\inklamp-reader-*.js"
+  CopyFiles /SILENT "$PLUGINSDIR\readers\*.js" "${WEB_ASSETS}"
+  install_failed:
   MessageBox MB_OK|MB_ICONEXCLAMATION "安装没有完成。请检查电脑空间，再重新打开安装程序。" /SD IDOK
   SetErrorLevel 2
   Quit
@@ -83,15 +100,36 @@ Function un.onInit
   valid:
 FunctionEnd
 
+Function un.FoundStudyData
+  StrCpy $hasStudyData 1
+  Push "StopLocate"
+FunctionEnd
+
 Section "Uninstall"
   !insertmacro CheckClosed
   SetOutPath "$LOCALAPPDATA"
   Delete "$DESKTOP\${PRODUCT_NAME}.lnk"
   Delete "$SMPROGRAMS\${PRODUCT_NAME}.lnk"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
-  RMDir /r "$INSTDIR"
-  MessageBox MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION "要一起删除复习资料、学习进度和本机设置吗？便携版也使用这些资料。" /SD IDNO IDNO keep
+  MessageBox MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION "要一起删除复习资料、学习进度和本机设置吗？便携版也使用这些资料。旧版「复习台」留下的资料也会删除。" /SD IDNO IDNO keep
   RMDir /r "$LOCALAPPDATA\${PRODUCT_NAME}"
+  IfFileExists "$LOCALAPPDATA\复习台\app.db" 0 +2
+  RMDir /r "$LOCALAPPDATA\复习台"
   RMDir /r "$APPDATA\${DESKTOP_PROFILE}"
+  Goto remove_program
   keep:
+  ; 有人会把资料目录设在程序里面。即使后来移除了环境变量，也要保留那份资料及其附件。
+  StrCpy $hasStudyData 0
+  ClearErrors
+  ${un.Locate} "$INSTDIR" "/L=F /M=app.db" "un.FoundStudyData"
+  IfErrors preserve_tree
+  StrCmp $hasStudyData 1 preserve_tree
+  remove_program:
+  RMDir /r "$INSTDIR"
+  Goto done
+  preserve_tree:
+  Delete "$INSTDIR\${PRODUCT_NAME}.exe"
+  Delete "$INSTDIR\卸载.exe"
+  DetailPrint "已保留程序文件夹中的复习资料。"
+  done:
 SectionEnd

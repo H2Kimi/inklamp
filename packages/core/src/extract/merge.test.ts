@@ -66,7 +66,8 @@ test('mergePoints：增量加卷，已有考点 id 不变、旧题不再送模�
       outline: { N1: 'must' },
     },
   ])
-  const { points, assignment } = await mergePoints(llm, [P1, P2, P3], { existing, stepSuffix: 'inc' })
+  const { points, assignment } = await mergePoints(llm, [P1, P2, P3], { existing, stepSuffix: 'inc', firstMergeSamples: 5 })
+  assert.equal(reqs.length, 1)
   const user = String(reqs[0].user)
   assert.equal(reqs[0].step, 'merge_points:inc')
   assert.match(user, /E1 行列式的计算 已有 2 题，例题：求行列式 \$D\$ ／ 求 \$n\$ 阶行列式/)

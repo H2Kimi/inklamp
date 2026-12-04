@@ -176,6 +176,20 @@ test('applySplit：编号接着往后排、和其他考点同名的并过去、�
 
 /* ------------------------------ mergePoints 接上补救 ------------------------------ */
 
+test('首次三份结果先取共识，仅对共识里仍然撞车的考点发送一次拆分', async () => {
+  const coarse = fakeLlm([GOOD, COARSE, COARSE, SPLIT_OK])
+  const result = await mergePoints(coarse.llm, [PA, PB], { firstMergeSamples: 3 })
+  assert.deepEqual(result.calls.map(c => c.kind), ['merge', 'merge', 'merge', 'split'])
+  assert.equal(result.granularity!.before.collisions, 2)
+  assert.equal(result.granularity!.chosen, 'split')
+  assert.equal(result.granularity!.final.collisions, 0)
+  assert.equal(result.points.length, 6)
+  const good = fakeLlm([COARSE, GOOD, GOOD])
+  const fine = await mergePoints(good.llm, [PA, PB], { firstMergeSamples: 3 })
+  assert.equal(fine.granularity!.before.triggered, false)
+  assert.equal(fine.calls.length, 3)
+})
+
 test('mergePoints：结果没问题时不补救，只调一次模型', async () => {
   const { llm, reqs } = fakeLlm([GOOD])
   const r = await mergePoints(llm, [PA, PB])

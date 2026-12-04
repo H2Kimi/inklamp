@@ -6,7 +6,7 @@
 
 为大学生期末考试/期初重考急救而生的AI辅助智能复习台。把往年卷、课件和笔记，讲成一节一节的课。
 
-[下载](https://github.com/H2Kimi7/inklamp/releases/latest) · [介绍页和宣传片](https://h2kimi7.github.io/inklamp/) · [Windows 安装说明](docs/INSTALL-WINDOWS.md) · [macOS 安装说明](docs/INSTALL-MACOS.md)
+[下载](https://github.com/H2Kimi/inklamp/releases/latest) · [介绍页和宣传片](https://h2kimi.github.io/inklamp/) · [Windows 安装说明](docs/INSTALL-WINDOWS.md) · [macOS 安装说明](docs/INSTALL-MACOS.md)
 
 ![首页：明天考的课换成考前三件事，其他课照常排](docs/images/home.png)
 
@@ -50,7 +50,7 @@
 
 ## 下载和安装
 
-在 [Releases](https://github.com/H2Kimi7/inklamp/releases/latest) 下载：
+在 [Releases](https://github.com/H2Kimi/inklamp/releases/latest) 下载：
 
 | 系统 | 文件 | 说明 |
 |---|---|---|

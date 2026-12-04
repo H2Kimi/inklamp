@@ -17,6 +17,7 @@ import {
   type PointRange,
 } from './granularity.ts'
 import { applySplit, buildSplitUser, makeSplitValidator, type SplitGroup } from './split.ts'
+import { methodEvidence } from './method-evidence.ts'
 
 export interface MergeOptions {
   /** 划重点等资料的文字（会截短到约 4000 字） */
@@ -34,6 +35,8 @@ export interface MergeOptions {
    * 再按「两题在几次里同组」做平均连接聚类取共识，考点名取多数票。花费约为 k 倍，换稳定性。
    */
   samples?: number
+  /** 首次归并的独立调用数。设为 3 可按作答方式和方法词取共识，1 为单次。省略时沿用 samples（默认 1）。 */
+  firstMergeSamples?: number
   /**
    * 粒度检查与补救。默认 { remedy: 'split' }：检查出可疑考点时，把可疑考点的题单独送模型拆一次，
    * 拼回去后惩罚分更低才采用。false = 不检查（和 v4 一样只调一次）。
@@ -62,13 +65,15 @@ export interface MergeCall {
   cached: boolean
   costYuan: number
   usage: LlmUsage
+  /** 失败前的费用取自客户端错误。客户端未随错误返回 token 用量时，此条的 token 数填 0。 */
+  failed?: true
 }
 
 export interface GranularityReport {
   /** all：首次归并；new：增量加卷（只看新建考点） */
   scope: 'all' | 'new'
   range: PointRange
-  /** 模型第一次结果的检查 */
+  /** 首轮归并的检查，多次采样时检查共识结果 */
   before: GranularityCheck
   /** 实际做了的补救 */
   remedy: 'none' | 'split' | 'resample'
@@ -236,7 +241,11 @@ export async function mergePoints(
     const baseStep = 'merge_points' + suffix
     const user = buildMergeUser({ questionLines, existingLines, totalQuestions: qById.size, outlineText: opts.outlineText })
     const validate = makeMergeValidator(qRefs, eRefs)
-    const k = Math.max(1, Math.floor(opts.samples ?? 1))
+    const samples = Math.max(1, Math.floor(opts.samples ?? 1))
+    const firstSamples = existing.length ? undefined : opts.firstMergeSamples
+    if (firstSamples !== undefined && (!Number.isSafeInteger(firstSamples) || firstSamples < 1)) {
+      throw new Error('首次归并的调用次数须为正整数')
+    }
     const common = {
       temperature: 0,
       // 思考 tokens 也算在输出上限里
@@ -244,30 +253,38 @@ export async function mergePoints(
       thinking,
       ...(opts.model ? { model: opts.model } : {}),
     }
+    let nextCall = 0
     const call = async <T>(req: LlmJsonRequest<T> & { thinking?: ThinkingOpt }, kind: MergeCall['kind']): Promise<T> => {
-      const r = await llm.chatJson(req)
-      calls.push({ step: req.step, kind, cached: r.cached, costYuan: r.costYuan, usage: r.usage })
-      return r.data
+      const index = nextCall++
+      try {
+        const r = await llm.chatJson(req)
+        calls[index] = { step: req.step, kind, cached: r.cached, costYuan: r.costYuan, usage: r.usage }
+        return r.data
+      } catch (error) {
+        const detail = isObj(error) ? error : {}
+        const cost = detail.costYuan
+        calls[index] = { step: req.step, kind, failed: true, cached: false,
+          costYuan: typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : 0,
+          usage: { promptTokens: 0, completionTokens: 0, model: typeof detail.llmModel === 'string' ? detail.llmModel : req.model ?? '未知' } }
+        throw error
+      }
     }
     // 一轮归并（samples > 1 时取共识）；tag 区分补救时的重问
     const runMerge = async (tag: string, kind: MergeCall['kind']): Promise<RawMerge> => {
-      const results = await Promise.all(
-        Array.from({ length: k }, (_, i) =>
-          call<RawMerge>(
-            {
-              // 第 1 次和不采样时同一个缓存键，加采样次数不浪费已有结果
-              step: baseStep + tag + (i === 0 ? '' : `#s${i + 1}`),
-              promptVersion: PROMPT_VERSIONS.merge_points,
-              system: MERGE_SYSTEM,
-              user,
-              validate,
-              ...common,
-            },
-            kind,
-          ),
-        ),
-      )
-      return k === 1 ? results[0] : consensusMerge(results, qRefs)
+      const methodSamples = kind === 'merge' ? firstSamples : undefined
+      const k = methodSamples ?? samples
+      const ask = (i: number) => call({
+        // 保留单次的缓存键，增加采样时只需补上其余回包。
+        step: baseStep + tag + (i === 0 ? '' : `#s${i + 1}`),
+        promptVersion: PROMPT_VERSIONS.merge_points, system: MERGE_SYSTEM, user, validate, ...common,
+      }, kind)
+      if (k === 1) return ask(0)
+      const attempts = await Promise.allSettled(Array.from({ length: k }, (_, i) => ask(i)))
+      const results = attempts.flatMap(a => a.status === 'fulfilled' ? [a.value] : [])
+      const failure = attempts.find(a => a.status === 'rejected')
+      if (failure && (!results.length || existing.length)) throw failure.reason
+      if (results.length === 1) return results[0]
+      return consensusMerge(results, qRefs, methodSamples ? todo.map(id => qById.get(id)!.q) : undefined)
     }
 
     let data = await runMerge('', 'merge')
@@ -444,18 +461,21 @@ function clonePoint(p: ExamPoint): ExamPoint {
  * 1. 每次采样里每道题的标签 = 已有考点编号（E*）或新考点名（规范化后）
  * 2. 两题的共现率 = 同组的采样次数 ÷ k；平均连接凝聚聚类，簇间平均共现率 > 0.5 才合并（过半数同意）
  * 3. 每个簇按（题 × 采样）投票选标签：E* 直接挂已有考点；新考点取得票最多且没被别的簇用掉的名字，其余名字做别名
- * 返回合成的 RawMerge，后续沿用 applyMergeResult。
+ * 传入原题时，跨作答方式的共现票需有题面方法词佐证。返回合成的 RawMerge，后续沿用 applyMergeResult。
  */
-export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
+export function consensusMerge(samples: RawMerge[], qRefs: string[], questions?: Pick<Question, 'response' | 'stem' | 'options'>[]): RawMerge {
   const k = samples.length
   const n = qRefs.length
+  if (!k || (questions && questions.length !== n)) throw new Error('共识需要成功的归并结果，题目与编号须逐一对应')
   // 每次采样：题 → 标签；标签 → 显示名、别名、划重点标记
   const display = new Map<string, Map<string, number>>() // 标签 → 原始名字计数
   const aliasPool = new Map<string, Set<string>>()
   const flagVotes = new Map<string, Map<'must' | 'exclude', number>>()
   const labels: string[][] = samples.map((smp) => {
     const refLabel = new Map<string, string>()
+    const used = new Set(Object.values(smp.assign))
     for (const np of smp.newPoints) {
+      if (!used.has(np.ref)) continue
       const label = 'N:' + normalizePointName(np.name)
       refLabel.set(np.ref, label)
       const d = display.get(label) ?? new Map<string, number>()
@@ -466,8 +486,18 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
       aliasPool.set(label, a)
     }
     const labelOf = (ref: string) => refLabel.get(ref) ?? ref // E* 原样
+    const flags = new Map<string, Set<'must' | 'exclude'>>()
     for (const [ref, flag] of Object.entries(smp.outline)) {
+      if (!used.has(ref)) continue
       const l = labelOf(ref)
+      const seen = flags.get(l) ?? new Set()
+      seen.add(flag)
+      flags.set(l, seen)
+    }
+    // 同一次采样中同名考点只投一票，互相矛盾的标记弃权。
+    for (const [l, seen] of flags) {
+      if (seen.size !== 1) continue
+      const [flag] = seen
       const m = flagVotes.get(l) ?? new Map<'must' | 'exclude', number>()
       m.set(flag, (m.get(flag) ?? 0) + 1)
       flagVotes.set(l, m)
@@ -478,28 +508,33 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
   const labelTotal = new Map<string, number>()
   for (const row of labels) for (const l of row) labelTotal.set(l, (labelTotal.get(l) ?? 0) + 1)
 
-  // 共现矩阵
+  const supports = questions && methodEvidence(questions, [...display.keys()].map(l => l.slice(2)))
+  // 矩阵存同组票数。相同作答方式也必须得到模型的同组票。
   const co: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
+      if (supports && !supports(i, j)) continue
       let c = 0
       for (let s = 0; s < k; s++) if (labels[s][i] === labels[s][j]) c++
-      co[i][j] = co[j][i] = c / k
+      co[i][j] = co[j][i] = c
     }
   }
   // 平均连接凝聚聚类
-  let clusters: number[][] = qRefs.map((_, i) => [i])
+  const clusters: number[][] = qRefs.map((_, i) => [i])
   for (;;) {
-    let best = 0.5
+    let bestSum = k
+    let bestPairs = 2
     let bi = -1
     let bj = -1
     for (let a = 0; a < clusters.length; a++) {
       for (let b = a + 1; b < clusters.length; b++) {
         let sum = 0
         for (const i of clusters[a]) for (const j of clusters[b]) sum += co[i][j]
-        const avg = sum / (clusters[a].length * clusters[b].length)
-        if (avg > best + 1e-12) {
-          best = avg
+        const pairs = clusters[a].length * clusters[b].length
+        // 严格过半。按分数交叉相乘，平局保留卷面顺序最早的一对簇。
+        if (sum * bestPairs > bestSum * pairs) {
+          bestSum = sum
+          bestPairs = pairs
           bi = a
           bj = b
         }
@@ -507,7 +542,7 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
     }
     if (bi < 0) break
     clusters[bi] = clusters[bi].concat(clusters[bj])
-    clusters = clusters.filter((_, idx) => idx !== bj)
+    clusters.splice(bj, 1)
   }
 
   // 给簇选标签：大簇先选
@@ -516,21 +551,32 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
   const newPoints: RawMerge['newPoints'] = []
   const assign: Record<string, string> = {}
   const outline: RawMerge['outline'] = {}
+  const rankVotes = (a: [string, number], b: [string, number]) =>
+    b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
   const nameOf = (label: string) =>
-    [...(display.get(label) ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? label.slice(2)
+    [...display.get(label)!].sort(rankVotes)[0][0]
   for (const members of clusters) {
     const votes = new Map<string, number>()
     for (const i of members) for (let s = 0; s < k; s++) votes.set(labels[s][i], (votes.get(labels[s][i]) ?? 0) + 1)
-    const ranked = [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    let chosen = ranked.find(([l]) => !l.startsWith('N:') || !taken.has(l))?.[0]
+    const ranked = [...votes.entries()].sort(rankVotes)
+    const chosen = ranked.find(([l]) => !l.startsWith('N:') || !taken.has(l))?.[0] ?? ranked[0][0]
     let ref: string
-    if (chosen && !chosen.startsWith('N:')) {
+    if (!chosen.startsWith('N:')) {
       ref = chosen // 已有考点 E*
     } else {
-      if (!chosen) chosen = ranked[0][0] + '#' + (newPoints.length + 1)
-      taken.add(chosen)
       ref = `N${newPoints.length + 1}`
-      const name = chosen.includes('#') ? `${nameOf(ranked[0][0])}（${newPoints.length + 1}）` : nameOf(chosen)
+      const baseName = nameOf(chosen)
+      let name = baseName
+      if (taken.has(chosen)) {
+        // 只有同一个名字可用时，保留分组，并避开真实回包中已经出现的带序号名字。
+        for (let serial = 2; ; serial++) {
+          const suffix = `（${serial}）`
+          name = baseName.slice(0, 40 - suffix.length) + suffix
+          const label = 'N:' + normalizePointName(name)
+          if (!taken.has(label) && !display.has(label)) break
+        }
+      }
+      taken.add('N:' + normalizePointName(name))
       // 别名：主要落在这个簇里（过半票数）的其他新考点名，加上模型给的别名
       const aliases = new Set<string>(aliasPool.get(chosen) ?? [])
       for (const [l, c] of ranked) {
@@ -539,11 +585,11 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[]): RawMerge {
         for (const a of aliasPool.get(l) ?? []) aliases.add(a)
       }
       aliases.delete(name)
-      newPoints.push({ ref, name, aliases: [...aliases].slice(0, 5) })
+      newPoints.push({ ref, name, aliases: [...aliases].sort().slice(0, 5) })
     }
     const fv = flagVotes.get(chosen)
     if (fv) {
-      const [flag, cnt] = [...fv.entries()].sort((a, b) => b[1] - a[1])[0]
+      const [flag, cnt] = [...fv.entries()].sort(rankVotes)[0]
       if (cnt * 2 > k) outline[ref] = flag
     }
     for (const i of members) assign[qRefs[i]] = ref

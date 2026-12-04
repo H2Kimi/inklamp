@@ -2,7 +2,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { type Db, MIGRATIONS, migrate, schemaVersion, tx } from '../db.ts'
 import { ApiError } from '../errors.ts'
+import { SIGNING_KEY } from '../offline/seal.ts'
 import { getMeta, setMeta } from '../repo.ts'
+import { PlanQuery } from '../schemas.ts'
 import { type Header, invalid, newer, writeArchive } from './archive.ts'
 import { studyPreferences } from './preferences.ts'
 
@@ -13,7 +15,10 @@ export function restoredPreferences(db: Db) {
   if (raw && Buffer.byteLength(raw) > 1024 * 1024) throw invalid()
   return studyPreferences(raw ? JSON.parse(raw) : {})
 }
-const allowedMeta = "key = 'llm_budget_yuan' OR key GLOB 'analysis:*' OR key GLOB 'syllabus-sources:*' OR key GLOB 'source-type-pending:*' OR key GLOB 'solution:*' OR key GLOB 'sheets:*' OR key GLOB 'sample_replay:*'"
+// 离线成绩随课程验签，课堂也沿用学生上次排计划的时间和取舍。
+const allowedMeta = `key IN ('llm_budget_yuan', '${SIGNING_KEY}', 'lessonPlanTime') OR key GLOB 'lessonPlanDrops:*'
+  OR key GLOB 'analysis:*' OR key GLOB 'syllabus-sources:*' OR key GLOB 'source-type-pending:*'
+  OR key GLOB 'solution:*' OR key GLOB 'sheets:*' OR key GLOB 'sample_replay:*'`
 
 function removeLocalSettings(db: Db) {
   db.exec(`DELETE FROM meta WHERE NOT (${allowedMeta}); DELETE FROM login_codes; DELETE FROM bili_cache`)
@@ -79,6 +84,14 @@ export function prepareSnapshot(dir: string, header: Header) {
     // 也清理导入方的快照，不能相信文件自称已经去掉了设备设置。
     removeLocalSettings(db)
     setMeta(db, PREFS, JSON.stringify(preferences))
+    // 0.1.0 仅把浏览器里的时间偏好写入备份。恢复后直接进课堂也应沿用当时的作息。
+    if (!getMeta(db, 'lessonPlanTime')) {
+      const times = { budgetMin: preferences['ecw.plan.budgetMin'], startTime: preferences['ecw.plan.startTime'], bedtime: preferences['ecw.plan.bedtime'] }
+      if (Object.values(times).some(value => value !== undefined)) {
+        const plan = PlanQuery.safeParse(times)
+        if (plan.success) setMeta(db, 'lessonPlanTime', JSON.stringify(plan.data))
+      }
+    }
     if (schema(db) !== expectedSchema(MIGRATIONS.length)) throw invalid()
     return preferences
   } catch (error) {
