@@ -1,16 +1,23 @@
 /** 所有课堂题共用的答案、短术语和行列位置检查。 */
 const conclusion = /(?:[=＝]|还剩|剩下?|答案[为是：:]|结果[为是：:]|等于)\s*\$?\s*([−-]?\d+(?:[./]\d+)?)/gu
 const continued = /^\s*(?:[$}]\s*)*(?:[\d.\/²³¹⁰⁴-⁹⁻⁺^+−\-×·⋅*÷=＝(（]|\\(?:times|cdot|div|frac|sqrt)|[a-zA-Zπ](?![a-zA-Z]))/u
+const numberKey = (s: string) => s.replace('−', '-').replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1')
 function conclusions(text: string) {
   const t = text.replace(/\\(?:d|t)?frac\{(-?\d+)\}\{(\d+)\}/g, '$1/$2')
-  return [...t.matchAll(conclusion)].filter(m => !continued.test(t.slice(m.index + m[0].length)))
-    .map(m => m[1].replace('−', '-'))
+  return [...t.matchAll(conclusion)].filter(m => {
+    const after = t.slice(m.index + m[0].length)
+    const given = /(?:在|当|取)\s*\$?\s*[a-zA-Z]\s*$/.test(t.slice(Math.max(0, m.index - 12), m.index))
+    return !continued.test(after) && !(given && /^[=＝]/.test(m[0]) && /^\s*\$?\s*(?:处|时)/.test(after))
+  })
+    .map(m => numberKey(m[1]))
 }
 
 /** 短数值只认结论位置；连续列举的一部分也可能恰好等于答案。 */
 export function revealsKey(text: string, key: string) {
-  if (key.length < 4) return /^[−-]?\d+(?:[./]\d+)?$/.test(key) && conclusions(text).includes(key.replace('−', '-'))
+  const numeric = /^[−-]?\d+(?:[./]\d+)?$/.test(key)
+  if (key.length < 4 || numeric && numberKey(key).length < 4) return numeric && conclusions(text).includes(numberKey(key))
   text = text.replace(/\\(?:d|t)?frac\{(-?\d+)\}\{(\d+)\}/g, '$1/$2')
+  if (numeric) return [...text.matchAll(/(?<![\d./])[−-]?\d+(?:[./]\d+)?(?!\d|[./]\d)/g)].some(m => numberKey(m[0]) === numberKey(key))
   if (!text.includes(key)) return false
   if (!/^[-\d]+(?:[,，][-\d]+)+$/.test(key)) return true
   return [...text.matchAll(new RegExp(key, 'g'))].some(m =>
@@ -56,4 +63,11 @@ export function concludedValues(text: string): string[] {
 /** 题面自己写出了答案（「正确答案是…」）。只查题面：老师讲解原题时说「正确答案是 2」是应该的，不算新题泄题 */
 export function stemStatesAnswer(stem: string): boolean {
   return /(?:标准答案|正确答案|参考答案)\s*[:：为是]/.test(stem)
+}
+
+/** 「在 x=2 处，导数等于多少」里的条件不构成结论。结论词和答案必须在同一处。 */
+export function stemRevealsKey(stem: string, key: string): boolean {
+  if (key.length >= 4) return revealsKey(stem, key)
+  return stem.split(/[。！？；，\n]/).some(clause => revealsKey(
+    /解得|算得|所以|因此/.test(clause) ? clause : clause.replace(/(答案|结果)\s*[=＝]/g, '$1为').replace(/[=＝]|还剩|剩下?/g, ' '), key))
 }

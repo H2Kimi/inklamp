@@ -18,6 +18,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { learner, llm as llmErrors, math, tutor } from '@exam/core'
 import { verifiedSpans, type VerifiedSpan, type GradeSource, type Attempt } from '@exam/core'
 import { plotHistory } from '@exam/core/plot/stream.ts'
+import { PROMPT_VERSIONS, questionSystem } from '@exam/core/tutor/question.ts'
 import { plotReply, lessonDeltas, withoutExtraQuestions, editLessonProse } from './plot.ts'
 import type { AppContext } from '../context.ts'
 import { ApiError } from '../errors.ts'
@@ -48,6 +49,8 @@ import { type Receipt, recordCheck, voidAttempts } from './attempt.ts'
 import { type LessonPace, lessonPace } from './pacing.ts'
 import { checkQuestion, checkExample, drawQuestion, attachQuestion, revealsKey, revealsIndex, revealsShortTerm, stemStatesAnswer, unseenQuestion } from './questions.ts'
 import { checkOralQuiz, oralSteps } from './quiz.ts'
+import { stemRevealsKey } from './leaks.ts'
+import { classroomRelayThinking, questionMode } from './question-mode.ts'
 import { anchorLeak, anchorSteps, openingQuestion, selectAnchor, uploadedPapers, type LessonAnchor, type OpeningQuestion } from './anchor.ts'
 import { reviewReference } from './reference.ts'
 import { firstHint, gateDirection, gateGrade, gatePoints, recoveryFamily } from './gate.ts'
@@ -881,6 +884,8 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
   const close = passedOrSkipped || !!deferOriginal
   const needQuiz = needWhole && !whole && !original && !deferOriginal
   const needSteps = !!path && !path.items.length
+  const relayThinking = classroomRelayThinking(ctx)
+  const mode = questionMode(ctx, needQuiz || needSteps, relayThinking)
   const questionsOnly = ready || needSteps && (seg.kind === 'memorize' || retrying && rejected.separate)
   const facts = listFacts(db, s.courseId).filter(f => f.kind === 'misconception' && f.pointIds.some(id => points.includes(id))).slice(0, 3)
   const tiers = points.map(id => ({ must: '必考', key: '重点', low: '了解', none: '不考' })[lc.points.get(id)!.tier])
@@ -900,10 +905,11 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
     ...(helping ? ['只解释学生卡住的当前步骤，不讲新知识，不给待答题答案，不收尾。'] : []),
     ...(voiding ? ['原题已被学生报告。直接换一道同考点、不同数字或情境的题。'] : []),
     ...(path ? ['拆原题「' + tutor.sanitizeMaterial(path.stem, 1500) + '」，一次只答一步。'] : []),
-    ...(needSteps ? ['讲清原题的方法，小题必须能独立作答。例子里已经报过结果的量，换一组条件再问。讲解里原话说过的结论（例如刚说「横着看是行」）不要直接问回去，让学生用它做一步（例如划掉第 1 行第 2 列后剩下哪几个数）。', '在 META 的 steps 中写 2 至 4 个先后衔接的小问题，每个用 {"stem":"单步题面","answers":["固定短答案"]}。数值小题还要在自己的对象内写 calculation，如 {"stem":"原有七本书，又借来两本。共有几本？","answers":["9"],"calculation":"7+2"}。从前置知识开始，每个题面给够条件。正文不写小题或它们的答案。'] : []),
+    ...(mode === 'separate' ? ['本次只讲解，练习由另一位出题老师准备。不要出题、写 quiz 或 steps。用已审定的例子说明方法，末行只写本次讲解的 META。'] : []),
+    ...(needSteps && mode !== 'separate' ? ['讲清原题的方法，小题必须能独立作答。例子里已经报过结果的量，换一组条件再问。讲解里原话说过的结论（例如刚说「横着看是行」）不要直接问回去，让学生用它做一步（例如划掉第 1 行第 2 列后剩下哪几个数）。', '在 META 的 steps 中写 2 至 4 个先后衔接的小问题，每个用 {"stem":"单步题面","answers":["固定短答案"]}。数值小题还要在自己的对象内写 calculation，如 {"stem":"原有七本书，又借来两本。共有几本？","answers":["9"],"calculation":"7+2"}。从前置知识开始，每个题面给够条件。正文不写小题或它们的答案。'] : []),
     ...(needSteps && questionsOnly ? ['本轮只出小题，正文只写「每次做一步。」别重复事实或另写记忆。题干直接提问，不列包含答案的示例或备选词。'] : []),
-    ...(needQuiz ? ['在 META 的 quiz 中只出一道同考点的新题，给足条件，只要求一个可核对的数、术语或字母。只在题面提问，正文不重复问题、答案。'] : []),
-    ...(needQuiz || needSteps ? ['题干不能直接写出所问答案，不列含答案的选项。计算题只收一个精确数值；每道在私有对象里用 calculation 写出代入条件的无变量算式。无法列式就换一个术语题。'] : []),
+    ...(needQuiz && mode !== 'separate' ? ['在 META 的 quiz 中只出一道同考点的新题，给足条件，只要求一个可核对的数、术语或字母。只在题面提问，正文不重复问题、答案。'] : []),
+    ...((needQuiz || needSteps) && mode !== 'separate' ? ['题干不能直接写出所问答案，不列含答案的选项。计算题只收一个精确数值；每道在私有对象里用 calculation 写出代入条件的无变量算式。无法列式就换一个术语题。'] : []),
     ...(whole || original || path && !needSteps ? ['程序会附上待答题。正文不出题、不透露待答题答案。'] : []),
     ...(skip && !last ? ['上一段暂缓，明天还要自己做。只讲新段，用新的例子，不复述或解答上段的待补题。'] : []),
     ...(close && skip ? ['学生暂缓这段。只提醒明天复测，结束本节。'] : []),
@@ -911,7 +917,8 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
   ].join('\n')
   const repair = retrying ? '\n第 ' + rejected.count + ' 次退回的原因：' + rejected.detail +
     (/calculation|算式|判据抄自/.test(rejected.detail) ? '\n改成术语题：请学生说出所用的法则或操作名称，只填一个词。单步也各问一个不同术语，题干里不出现所问的词。' : '') + '\n根据以上具体原因重新写。只留本轮要求的字段，末行写完整的 @@META 对象。' : ''
-  const prompt = tutor.renderAction({ action: body.action, text: studentEvidence(input, check), plan: state.plan, segment: index, turnNo: (seq + 1) / 2, gateInstruction: direction + repair })
+  const prompt = tutor.renderAction({ action: body.action, text: studentEvidence(input, check), plan: state.plan, segment: index, turnNo: (seq + 1) / 2,
+    gateInstruction: direction + (mode === 'separate' && !rejected?.length ? '' : repair) })
   const studentTurn: TurnRow<StudentTurnData> = { seq, role: 'student', action: body.action, text: body.action === 'check' ? input : utterance || ACTION_TEXT[body.action] || '',
     createdAt: now, costYuan: 0, data: { prompt, segment: s.segment, ...(body.submissionId ? { submissionId: body.submissionId, requestHash: prep.requestHash } : {}), ...(check ? { submissionFor: old.checkId, check } : {}), ...(voiding ? { voidFor: old.checkId } : {}) } }
   const initialStudent = turnView(studentTurn, state.checks)
@@ -931,7 +938,7 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
   let streamed = ''
   let sending = Promise.resolve()
   let sendError: unknown
-  let streamLecture = lectureOnly && !skip && !pace.tradeoff && !anchor
+  let streamLecture = (lectureOnly || mode === 'separate' && entering && !pending && !grade && !questionsOnly) && !skip && !pace.tradeoff && !anchor
   const splitter = plotReply(part => {
     chunks.push(part)
     if (!streamLecture) return
@@ -944,24 +951,55 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
     }).catch(e => { sendError = e })
   })
   let received = false
-  const result = localText ? { text: localText + '\n@@META {}', finishReason: 'stop', costYuan: 0, cached: false, ms: 0, firstTokenMs: null,
+  const introduction = localText ?? (mode === 'separate' && questionsOnly ? (needSteps ? '每次做一步。' : '自己试试。') : undefined)
+  const lecture = introduction ? { text: introduction + '\n@@META {}', finishReason: 'stop', costYuan: 0, cached: false, ms: 0, firstTokenMs: null,
     usage: { promptTokens: 0, completionTokens: 0, cachedPromptTokens: 0 } } :
-    await trackedStream(streamLlm(ctx), db, { courseId: course.id, now: ctx.now }, {
+    trackedStream(streamLlm(ctx), db, { courseId: course.id, now: ctx.now }, {
       ...(ctx.llmInfo.provider === 'openai' && { model: tutor.TEACHER_MODEL }),
-      step: tutor.TURN_STEP, promptVersion: tutor.TURN_VERSION, system: tutor.LESSON_SYSTEM,
-      messages: tutor.buildTurnMessages(state.context, history, prompt), temperature: 0.3, maxTokens: retrying && rejected.length ? 4400 : 2200, signal,
+      step: tutor.TURN_STEP, promptVersion: mode === 'separate' ? PROMPT_VERSIONS.lesson_explanation : tutor.TURN_VERSION, system: tutor.LESSON_SYSTEM,
+      messages: tutor.buildTurnMessages(state.context, history, prompt), temperature: 0.3,
+      maxTokens: (retrying && rejected.length ? 2 : 1) * (mode === 'whole' ? 6144 : 2200), signal,
+      ...(relayThinking && { useDeepSeekRelayThinking: true, thinking: 'disabled' }), ...(mode === 'whole' && { thinking: 'enabled' }),
       onDelta(part) { received = true; splitter.push(part) },
     })
+  const privateDraft = mode === 'separate' && (() => {
+    const script = state.scripts?.[seg.key]
+    const task = { goal: seg.goal, topic: seg.title, course: course.name, field: needSteps ? 'steps' : 'quiz',
+      ...(path && { original: path.stem }), ...(script && { material: [script.conclusion, script.example] }),
+      previous: historyTurns.filter(t => t.role === 'tutor' && t.data.segment === index).slice(-4).map(t => plotHistory(t.text)),
+      ...(retrying && { attempt: rejected.count + 1, correction: rejected.detail }) }
+    return trackedStream(streamLlm(ctx), db, { courseId: course.id, now: ctx.now }, {
+      step: 'lesson_question', promptVersion: PROMPT_VERSIONS.lesson_question, system: questionSystem(needSteps),
+      ...(relayThinking && { useDeepSeekRelayThinking: true }),
+      messages: [{ role: 'user', content: JSON.stringify(task) }], thinking: 'enabled', maxTokens: retrying && rejected.length ? 12288 : 6144, signal,
+    })
+  })()
+  // 两份请求并发。即使一方失败也等另一方结束计量，不能让私有请求悬挂到下一轮。
+  const [lectureEnd, draftEnd] = await Promise.allSettled([lecture, privateDraft] as const)
+  if (lectureEnd.status === 'rejected') throw lectureEnd.reason
+  if (draftEnd.status === 'rejected') throw draftEnd.reason
+  const result = lectureEnd.value, draft = draftEnd.value
   if (!received) splitter.push(result.text)
   const split = splitter.end()
   await sending
   if (sendError) throw sendError
   let invalidQuestion: 'quiz' | 'steps' | undefined
-  const parsed = tutor.parseLessonMeta(split.metaRaw, { refs: state.memories.map(m => m.ref), cites: state.excerpts.map(e => e.ref) },
+  let parsed = tutor.parseLessonMeta(split.metaRaw, { refs: state.memories.map(m => m.ref), cites: state.excerpts.map(e => e.ref) },
     field => { invalidQuestion = field })
   const invalid = (message: string, detail: string, separate = false): never => {
     retryMap.set(s.id, { seq, action: body.action, count: retrying ? rejected.count + 1 : 1, detail, length: result.finishReason === 'length', separate })
     throw new ApiError(502, message)
+  }
+  if (draft && parsed && result.finishReason === 'stop' && !invalidQuestion) {
+    result.costYuan += draft.costYuan
+    result.ms = Math.max(result.ms, draft.ms)
+    result.cached = (Boolean(introduction) || result.cached) && draft.cached
+    result.usage = { ...result.usage, promptTokens: result.usage.promptTokens + draft.usage.promptTokens,
+      completionTokens: result.usage.completionTokens + draft.usage.completionTokens,
+      cachedPromptTokens: (result.usage.cachedPromptTokens ?? 0) + (draft.usage.cachedPromptTokens ?? 0) }
+    result.finishReason = draft.finishReason
+    const questions = tutor.parseLessonMeta(draft.text, {}, field => { invalidQuestion = field })
+    parsed = questions && { ...parsed, quiz: questions.quiz, steps: questions.steps }
   }
   const reviewingAnchor = !move && st?.anchor && !old.path && grade && ['solution', 'prerequisite', 'pass', 'practice'].includes(grade.feedback)
   const protectedQuestions: LessonAnchor[] = anchor && !reviewingAnchor ? [anchor] : []
@@ -1028,27 +1066,31 @@ export async function runTurn(ctx: AppContext, prep: TurnPrep, emit: Emit, signa
       where + '「' + tutor.sanitizeMaterial(clause, 220) + '」。题干不能含答案，独立练习请另设条件。', entering && !ready || needSteps)
   }
   const explainOld = grade && ['solution', 'prerequisite', 'pass', 'practice', 'step'].includes(grade.feedback)
-  const active: { name: string; keys: string[] | undefined; stem?: string }[] = pending && !move ? [
+  const active: { name: string; keys: string[] | undefined; stem?: string; stepIndex?: number }[] = pending && !move ? [
     ...(!explainOld ? [{ name: '原题 ' + old.checkId, keys: old.answers, stem: old.path?.stem ?? old.stem }] : []),
     ...(old.path?.items.slice(old.path.index + 1).map((q, i) => ({ name: '原题后续第 ' + (old.path!.index + i + 2) + ' 步', keys: q.answers, stem: q.stem })) ?? []),
   ] : []
+  const script = state.scripts?.[seg.key]
+  const evidence = [script?.conclusion, script?.example, ...turns.filter(t => t.role === 'tutor' && t.data.segment === index)
+    .slice(-3).map(t => (t.data as TutorTurnData).gateFor ? t.text.split('\n\n').slice(0, -1).join('\n\n') : t.text)].filter(Boolean).join('\n\n')
   for (const [i, q] of questions.entries()) {
     const label = (quiz ? '新题' : '新题第 ' + (i + 1) + ' 步') + '「' + tutor.sanitizeMaterial(q.stem, 160) + '」'
     const priorKeys = [...q.answers]
-    const problem = checkOralQuiz(q, path?.stem, turns.at(-1)?.text)
+    const problem = checkOralQuiz(q, path?.stem, evidence)
     if (problem) return invalid('这道题的数值答案没有核对好，请重试', label + '：' + problem)
     if (priorKeys.every(k => !q.answers.includes(k)) && priorKeys.some(k => publicParts.some(([, p]) => p && revealsKey(p, k)))) {
       return invalid('这次没有配好新题和答案，请重试', label + '的判据抄自讲例，和按题面复算的结果不一致。请重新配题。')
     }
     if (stemStatesAnswer(q.stem)) return leak(label, q.answers[0], '本题题干', q.stem)
     for (const key of q.answers) {
-      if (revealsKey(q.stem, key) && (key.length >= 4 || /(?:答案|结果|等于)\s*[为是：:]?/.test(q.stem))) return leak(label, key, '本题题干', q.stem)
+      if (stemRevealsKey(q.stem, key)) return leak(label, key, '本题题干', q.stem)
     }
-    active.push({ name: label, keys: q.answers, stem: q.stem })
+    active.push({ name: label, keys: q.answers, stem: q.stem, stepIndex: i })
   }
-  for (const { name, keys, stem } of active) for (const key of keys ?? []) {
+  for (const { name, keys, stem, stepIndex } of active) for (const key of keys ?? []) {
     for (const [where, content] of publicParts) if (content && (revealsKey(content, key) || stem && (revealsShortTerm(content, key, stem) || revealsIndex(content, key, stem)))) return leak(name, key, where, content)
-    for (const q of questions) if (keys !== q.answers && key.length >= 4 && revealsKey(q.stem, key)) return leak(name, key, '另一道小题题干', q.stem)
+    // 后一步只在前一步答对后展示，可以用前一步的结果；眼前的题仍不能透露后面的答案。
+    for (const q of questions.slice(0, stepIndex)) if (key.length >= 4 && revealsKey(q.stem, key)) return leak(name, key, '另一道小题题干', q.stem)
   }
   meta.advance = index !== s.segment
   meta.end = close

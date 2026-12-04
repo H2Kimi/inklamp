@@ -6,11 +6,13 @@ import { getState, listCourseAttempts, updateCourse } from '../repo.ts'
 import { getPlan, getSession, insertFact, savePlan, setLessonStatus, updateSession } from './store.ts'
 import { gateGrade } from './gate.ts'
 import { prepareTurn, runTurn, type SessionState, type TurnBody } from './session.ts'
+import { questionTrials } from './question-mode.ts'
 
 const privateKey = '仅供后端核对的固定答案'
 class ClassroomFake extends FakeLlm {
   response = ''
   requests: string[] = []
+  modes: (llm.ThinkingMode | undefined)[] = []
   fail = false
   limits: (number | undefined)[] = []
   finishReason = 'stop'
@@ -18,6 +20,7 @@ class ClassroomFake extends FakeLlm {
   waiting?: { started: () => void; release: Promise<void> }
   async chatStream(req: llm.ChatStreamRequest): Promise<llm.ChatStreamResult> {
     this.requests.push(req.messages.at(-1)!.content)
+    this.modes.push(req.thinking)
     this.limits.push(req.maxTokens)
     if (this.prefix) req.onDelta?.(this.prefix)
     if (this.waiting) { this.waiting.started(); await this.waiting.release }
@@ -561,4 +564,65 @@ test('旧会话读取为空标记，真正由老师判的文字答复标明来�
   const turn = (await a.view()).turns.at(-1)
   assert.deepEqual(turn.verified, [])
   assert.equal(turn.meta.source, 'tutor')
+})
+
+test('DeepSeek 只在老师出题和拆步时开思考，GPT 与程序题卡沿用普通请求', async t => {
+  for (const provider of ['deepseek', 'openai'] as const) {
+    const a = await classroom(t, null, true)
+    a.ctx.llmInfo.provider = provider
+    a.fake.response = '先梳理事件的顺序。\n@@META {}'
+    await a.turn({ action: 'start' }, 'lecture')
+    a.fake.response = '自己试试。\n@@META {"quiz":{"stem":"写出这个方法的名称。","answers":["时间排序"]}}'
+    const d = await a.turn({ action: 'next' }, 'quiz')
+    assert.equal(d.session.gate.phase, 'waiting')
+    a.fake.response = '每次做一步。\n@@META {"steps":[{"stem":"先确定哪个要素？","answers":["发生时间"]},{"stem":"根据发生时间，可以判断哪种关系？","answers":["先后关系"]}]}'
+    const step = await a.turn({ action: 'rephrase' }, 'steps')
+    assert.equal(step.session.gate.step.index, 1)
+    assert.doesNotMatch(step.turn.text, /发生时间|先后关系/)
+    const enabled = provider === 'deepseek' ? 'enabled' : undefined
+    assert.deepEqual(a.fake.modes, [undefined, enabled, enabled])
+  }
+  const card = await classroom(t)
+  card.ctx.llmInfo.provider = 'deepseek'
+  assert.ok((await card.turn({ action: 'start' })).turn.checkCard)
+  assert.deepEqual(card.fake.modes, [undefined])
+})
+
+test('拆步仍拒绝眼前小题带出后一步答案', async t => {
+  const a = await classroom(t, null)
+  a.fake.response = '先确定关系。\n@@META {"quiz":{"stem":"这种关系叫什么？","answers":["时间关系"]}}'
+  await a.turn({ action: 'start' })
+  a.fake.response = '一次做一步。\n@@META {"steps":[{"stem":"为判断先后关系，要先找到哪个要素？","answers":["发生时间"]},{"stem":"根据两个事件的日期，能判断哪种关系？","answers":["先后关系"]}]}'
+  assert.match((await a.turn({ action: 'rephrase' })).error, /带出了答案/)
+})
+
+test('独立出题与讲解同时开始，私有答案和思考不进入事件流', { timeout: 5000 }, async t => {
+  const a = await classroom(t, null)
+  a.ctx.llmInfo.provider = 'deepseek'
+  questionTrials.set(a.ctx, 'separate')
+  const sentence = '先在数轴上找到起点。'
+  const calls: llm.ChatStreamRequest[] = [], events: string[] = []
+  let release!: () => void, started!: () => void
+  const questionStarted = new Promise<void>(r => { started = r })
+  const hold = new Promise<void>(r => { release = r })
+  a.fake.chatStream = async req => {
+    calls.push(req)
+    if (req.step === 'lesson_question') { started(); await hold }
+    const text = req.step === 'lesson_question' ? JSON.stringify({ quiz: { stem: '从四向右走三格，终点是多少？', answers: ['7'], calculation: '4+3' } }) : sentence + '\n@@META {}'
+    req.onDelta?.(text)
+    if (req.step !== 'lesson_question') await questionStarted
+    return { text, finishReason: 'stop', costYuan: 0.1, cached: false, ms: 2, firstTokenMs: 1, usage: { model: 'fake', promptTokens: 7, completionTokens: 8 } }
+  }
+  const prep = prepareTurn(a.ctx, a.sid, { action: 'start', submissionId: 'split' })
+  const work = runTurn(a.ctx, prep, async (event, value) => {
+    if (event === 'delta') events.push((value as { text: string }).text)
+  }, new AbortController().signal).finally(prep.release)
+  await questionStarted
+  try { assert.equal(events.join(''), sentence) } finally { release() }
+  await work
+  assert.deepEqual(calls.map(c => c.thinking), [undefined, 'enabled'])
+  assert.doesNotMatch(events.join(''), /@@META|answers|4\+3|7/)
+  const view = await a.view()
+  assert.equal(view.turns.at(-1).text, events.join(''))
+  assert.equal(view.turns.at(-1).costYuan, 0.2)
 })

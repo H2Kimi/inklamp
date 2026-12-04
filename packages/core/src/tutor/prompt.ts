@@ -8,7 +8,7 @@
  * 历史超过约 24k 字时保留开场两轮和最近若干轮，中间丢掉（段落进度在状态里，不靠历史）。
  */
 import type { Base, Tier } from '../types.ts'
-import { PROMPT_VERSIONS } from '../extract/prompts.ts'
+import { PROMPT_VERSIONS } from './question.ts'
 import { PLOT_RULES, plotReminder } from './plot-prompt.ts'
 import type { ChatStreamMessage } from '../llm/client.ts'
 import { scriptText, type LessonScript } from './script.ts'

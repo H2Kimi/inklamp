@@ -14,11 +14,13 @@ import type { SessionState } from '../../server/src/lessons/session.ts'
 import { startupLoginLink } from '../../server/src/login.ts'
 import { configureModelKey } from '../../server/src/model-key.ts'
 import { backgroundIdle } from '../../server/src/lessons/prefetch.ts'
+import { questionTrials, type QuestionMode } from '../../server/src/lessons/question-mode.ts'
 
-export type TeacherSample = Pick<llm.ChatStreamResult, 'text' | 'firstTokenMs' | 'cached'>
+export type TeacherSample = Pick<llm.ChatStreamResult, 'text' | 'firstTokenMs' | 'cached'> & { step?: string; finishReason?: string }
 interface BackendModel {
   env: NodeJS.ProcessEnv
   send: typeof fetch
+  questionMode?: QuestionMode
   observe?: (reply: TeacherSample) => void
 }
 export async function openClassroom(dataDir: string, model: LlmClient | BackendModel, transport: typeof fetch) {
@@ -42,6 +44,7 @@ export async function openClassroom(dataDir: string, model: LlmClient | BackendM
     handle = createApp({ config, llm: 'env' in model ? null : model, now })
     if ('env' in model) {
       configureModelKey(handle.ctx, model.env, model.send)
+      if (model.questionMode) questionTrials.set(handle.ctx, model.questionMode)
       const client = handle.ctx.llm() as LlmClient & llm.LlmStreamClient
       if (!client) throw new Error('老师模型未接通')
       const observe = model.observe
@@ -53,10 +56,10 @@ export async function openClassroom(dataDir: string, model: LlmClient | BackendM
             if (first === null && text) first = Math.round(performance.now() - start)
             req.onDelta?.(text)
           } })
-          observe(result)
+          observe({ ...result, step: req.step })
           return result
         } catch (e) {
-          if (e instanceof Error && 'partialText' in e && typeof e.partialText === 'string') observe({ text: e.partialText, firstTokenMs: first, cached: false })
+          if (e instanceof Error && 'partialText' in e && typeof e.partialText === 'string') observe({ text: e.partialText, step: req.step, firstTokenMs: first, cached: false })
           throw e
         }
       } } as LlmClient & llm.LlmStreamClient)

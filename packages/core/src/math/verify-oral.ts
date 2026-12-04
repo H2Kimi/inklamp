@@ -5,7 +5,19 @@ import { realEvaluator } from './verify-calculus.ts'
 export function oralNumber(expression: string): number | undefined {
   if (!expression || expression.length > 512 || /[=≈]/u.test(expression)) return
   try {
-    return realEvaluator(parseCalculusExpression(expression, []).node)()
+    // 只展开小非负整数字面量的阶乘，仍由同一个白名单解析整个式子。
+    const expanded = expression.replace(/(?<![\w.!])\b(\d{1,2})!(?![!=])/g, (match, digits: string) => {
+      const n = Number(digits)
+      if (n > 18) return match
+      let value = 1
+      for (let i = 2; i <= n; i++) value *= i
+      return String(value)
+    })
+    const rounded = expanded.replace(/\bfloor\(([\d\s.+*/^-]{1,100})\)/g, (match, inner: string) => {
+      const n = realEvaluator(parseCalculusExpression(inner, []).node)()
+      return n === undefined ? match : '(' + Math.floor(n) + ')'
+    })
+    return realEvaluator(parseCalculusExpression(rounded, []).node)()
   } catch { return }
 }
 

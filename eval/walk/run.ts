@@ -6,7 +6,7 @@ import { createGzip } from 'node:zlib'
 import { pipeline } from 'node:stream/promises'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { llm } from '@exam/core'
+import { llm, tutor } from '@exam/core'
 import { openLive, flash, sol, terra, liveClient, liveConnection, liveRelay, selectModel, type Provider, type Selection } from '../live.ts'
 import { openClassroom, type TeacherSample } from '../sim/host.ts'
 import { importLessons } from '../sim/adapter.ts'
@@ -20,7 +20,12 @@ export type PublicCourse = typeof courses[number]
 const titles: Record<PublicCourse, string> = { 'calculus-1': '高数上', 'calculus-2': '高数下', 'linear-algebra': '线代',
   probability: '概率论', 'physics-1': '大学物理上', 'modern-history': '近代史' }
 const outcomes = { finished: '已下课', stuck: '已判定卡死', blocked: '评测受限' }
-export const data = process.env.WALK_DATA_DIR || fileURLToPath(new URL('../../.data/m3m/', import.meta.url))
+// 取自 12 月 4 日未过关的课。三种做法都在同样的空课程中按此顺序走。
+const pilotLessons: Record<PublicCourse, readonly number[]> = {
+  'calculus-1': [4, 9], 'calculus-2': [2, 9], 'linear-algebra': [4, 7],
+  probability: [4, 13], 'physics-1': [5, 16], 'modern-history': [2, 8],
+}
+export const data = process.env.WALK_DATA_DIR ? resolve(process.env.WALK_DATA_DIR) : fileURLToPath(new URL('../../.data/m3m/', import.meta.url))
 const ledger = join(data, 'charges.sqlite')
 const cache = join(data, 'cache')
 
@@ -35,6 +40,8 @@ export interface CourseRun {
   plan: { no: number; title: string }[]; lessons: LessonResult[]; stop?: string; localHits: { student: number; judge: number }
   traceFiles?: string[]; interruptions?: string[]; restoredSessions?: number
   cacheOnly?: boolean
+  pilot?: boolean
+  questionMode?: string
 }
 export function save(file: string, value: unknown, indent?: number) {
   const temp = file + '.' + process.pid
@@ -54,13 +61,29 @@ function space() {
   if (used(data) > 175 * 1024 ** 2) throw new Error('走查临时目录接近 200 MB，已停止继续写入')
 }
 
+/** 旧版把中转拒绝凭证记作四次请求卡死。真实课堂拒收仍保留，连接受限的课可重走。 */
+export function interruptedLesson(lesson: Pick<LessonResult, 'outcome' | 'issues'>) {
+  if (lesson.outcome === 'blocked') return true
+  const last = lesson.issues.at(-1)
+  return lesson.outcome === 'stuck' && last?.kind === '请求卡死' &&
+    lesson.issues.some(i => i.round === last.round && i.kind === '流内错误' && i.reason.includes('模型 Key 无效'))
+}
+
+function needsResume(run: CourseRun) {
+  return !!run.stop || run.lessons.some(interruptedLesson)
+}
+
 async function worker(dir: string, round: Provider, course: PublicCourse, resuming: boolean) {
   const summaryPath = join(dir, course + '.json')
   const prior: CourseRun | undefined = resuming ? JSON.parse(readFileSync(summaryPath, 'utf8')) : undefined
   if (prior && (!prior.end || prior.course !== course || prior.round !== round)) throw new Error('要恢复的课程尚未关闭或轮次不同')
-  if (prior && !prior.stop) return 0
+  if (prior && !needsResume(prior)) return 0
   const models = prior?.models ?? settings(round)
   const cacheOnly = process.env.WALK_CACHE_ONLY === '1'
+  const pilot = process.env.WALK_PILOT === '1'
+  const questionMode = process.env.WALK_QUESTION_MODE ?? 'default'
+  if (questionMode !== 'default' && questionMode !== 'baseline' && questionMode !== 'whole' && questionMode !== 'separate') throw new Error('未知的出题方式')
+  if (prior && (!!prior.pilot !== pilot || (prior.questionMode ?? 'default') !== questionMode)) throw new Error('续跑须沿用原课目和出题方式')
   const connection = (m: Selection) => cacheOnly ? { key: 'offline-walk', base: new URL(llm.PROVIDERS[m.provider].baseUrl) } : liveConnection(m)
   const { key, base } = connection(models.teacher)
   const original = course + '.ndjson.gz'
@@ -68,10 +91,16 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
   const recordings = readTraces(dir, previousFiles)
   const filename = prior ? course + '.' + randomUUID() + '.ndjson.gz' : original
   const result: CourseRun = prior ?? { round, course, models, start: Date.now(), plan: [], lessons: [], localHits: { student: 0, judge: 0 } }
-  if (prior?.stop) {
-    result.interruptions = [...(prior.interruptions ?? []), prior.stop]
-    // 额度或连接用尽时的半节课没有得出课堂结论，续跑时用同一题组和已有缓存重走。
-    result.lessons = result.lessons.filter(l => l.outcome !== 'blocked')
+  if (pilot) result.pilot = true
+  result.questionMode = questionMode
+  if (prior) {
+    result.interruptions = [...(prior.interruptions ?? []), prior.stop ?? '上次连接或模型学生受限']
+    // 同一人设后面的课可能读过未走完的课的记忆，要从断点顺序重建。
+    const interrupted = new Set<Student>()
+    result.lessons = result.lessons.filter(l => {
+      if (interruptedLesson(l)) interrupted.add(l.profile)
+      return !interrupted.has(l.profile)
+    })
     delete result.stop
     delete result.end
   }
@@ -97,7 +126,20 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
       LLM_BASE_URL: base.href, LLM_BUDGET_YUAN: '1000000' }
   const trace = createGzip({ level: 3 })
   const writing = pipeline(trace, createWriteStream(join(dir, filename), { flags: 'wx', mode: 0o600 }))
-  let raw: TeacherSample | undefined, warnings: string[] = []
+  let raw: TeacherSample | undefined, draft: TeacherSample | undefined, warnings: string[] = []
+  // 两份答复先后顺序不定。在写走查录制时合成单次课堂的格式。
+  const observed = (): TeacherSample | undefined => {
+    if (!draft) return raw
+    const lecture = raw && tutor.splitMeta(raw.text)
+    const visible = lecture?.text ?? (draft.text.includes('"steps"') ? '每次做一步。' : '自己试试。')
+    let fields = draft.text
+    try {
+      const meta = JSON.parse(lecture?.metaRaw?.replace(/^@@META\s*/, '') ?? '{}')
+      const { quiz, steps } = JSON.parse(draft.text)
+      fields = JSON.stringify({ ...meta, quiz, steps })
+    } catch { /* 保留不完整的私有原稿，供离线诊断。 */ }
+    return { ...draft, text: visible + '\n@@META ' + fields, cached: draft.cached && (!raw || raw.cached), firstTokenMs: raw?.firstTokenMs ?? draft.firstTokenMs }
+  }
   const previousWarn = console.warn, previousError = console.error
   console.error = (...args: unknown[]) => previousError(redact(args.map(String).join(' ')))
   console.warn = (...args: unknown[]) => {
@@ -105,8 +147,8 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
     else previousWarn(redact(args.map(String).join(' ')))
   }
   try {
-    for (const profile of ['serious', 'confused', 'random'] as Student[]) {
-      const learn = (no: number) => profile === 'serious' || no === result.plan[1]?.no || no === result.plan.at(-1)?.no
+    for (const profile of (pilot ? ['serious'] : ['serious', 'confused', 'random']) as Student[]) {
+      const learn = (no: number) => pilot ? pilotLessons[course].includes(no) : profile === 'serious' || no === result.plan[1]?.no || no === result.plan.at(-1)?.no
       const historical = result.lessons.filter(l => l.profile === profile)
       const done = new Set(historical.map(l => l.no))
       if (result.plan.length && result.plan.filter(l => learn(l.no)).every(l => done.has(l.no))) continue
@@ -119,7 +161,11 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
           await restore(scratch, cache, models.teacher, course, profile, historical, recordings)
           result.restoredSessions = (result.restoredSessions ?? 0) + historical.length
         }
-        const host = await openClassroom(scratch, { env, send: cacheOnly ? offline : meter.transport('teacher', models.teacher), observe: r => { raw = r } }, fetch)
+        const host = await openClassroom(scratch, { env, send: cacheOnly ? offline : meter.transport('teacher', models.teacher),
+          questionMode: questionMode === 'default' ? undefined : questionMode, observe(r) {
+            if (r.step === 'lesson_question') draft = r
+            else raw = r
+          } }, fetch)
         try {
           const { prefix, lessons } = await importLessons(host, '走查/' + course, course, 'zero')
           result.plan = lessons.map(({ no, title }) => ({ no, title }))
@@ -129,7 +175,7 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
             space()
             missing = ''
             const row = await walkLesson(host, prefix, lesson, course, profile, student.client, {
-              begin() { raw = undefined; warnings = [] }, raw: () => raw, warnings: () => warnings, blocked: () => missing || meter.blocked,
+              begin() { raw = undefined; draft = undefined; warnings = [] }, raw: observed, warnings: () => warnings, blocked: () => missing || meter.blocked,
               trace: data => { trace.write(redact(JSON.stringify(data)) + '\n') },
             })
             result.lessons.push(row)
@@ -197,9 +243,9 @@ async function main() {
     if (values.resume && !existsSync(manifest)) throw new Error('原轮次还没有收尾，不能同时续跑')
     const previous: { courses: PublicCourse[]; balanceDeltaYuan: number | null } | undefined =
       values.resume ? JSON.parse(readFileSync(manifest, 'utf8')) : undefined
-    const pending = selected.filter(c => !previous || (previous.courses.includes(c) && JSON.parse(readFileSync(join(dir, c + '.json'), 'utf8')).stop))
+    const pending = selected.filter(c => !previous || (previous.courses.includes(c) && needsResume(JSON.parse(readFileSync(join(dir, c + '.json'), 'utf8')))))
     if (!pending.length) continue
-    const billing = round === 'deepseek' && process.env.WALK_CACHE_ONLY !== '1' ? openLive(cache, Infinity, flash) : undefined
+    const billing = round === 'deepseek' && process.env.WALK_CACHE_ONLY !== '1' && !liveRelay() ? openLive(cache, Infinity, flash) : undefined
     const before = await billing?.balance().catch(() => undefined)
     const entries = pending.map(course => {
       const log = openSync(join(dir, course + (previous ? '.' + randomUUID() : '') + '.log'), 'wx', 0o600)

@@ -1,10 +1,10 @@
 /**
  * mergePoints：模型把题目归到考点；考点 ID、统计、分层都由代码算。
  * 增量：传入 existing 时，已有考点的 id/名字不变；已经挂在已有考点下的题不再送模型，只送新题，并让模型优先挂到已有考点。
- * 粒度：模型结果先过一遍代码的粒度检查（granularity.ts，只看卷面结构），可疑时做一次补救（默认定向拆分可疑考点）。
+ * 粒度：共识后先按卷面结构定向拆分。首次可选再按考点对复核重复的考法。
  */
 import type { ExamPoint, LlmClient, LlmJsonRequest, LlmUsage, Paper, Question } from '../types.ts'
-import { MERGE_SPLIT_SYSTEM, MERGE_SYSTEM, PROMPT_VERSIONS } from './prompts.ts'
+import { MERGE_JOIN_SYSTEM, MERGE_SPLIT_SYSTEM, MERGE_STUDY_SYSTEM, MERGE_SYSTEM, PROMPT_VERSIONS } from './prompts.ts'
 import { clipMiddle, normalizePointName, pointIdFor } from './normalize.ts'
 import { computeStats } from './stats.ts'
 import type { ThinkingOpt } from './paper.ts'
@@ -13,11 +13,11 @@ import {
   estimatePointRange,
   largeQuestionIds,
   type GranularityCheck,
-  type GranularityQuestion,
   type PointRange,
 } from './granularity.ts'
 import { applySplit, buildSplitUser, makeSplitValidator, type SplitGroup } from './split.ts'
 import { methodEvidence } from './method-evidence.ts'
+import { applyJoins, buildJoinUser, findFinePairs, finePenalty, makeJoinValidator, type FineQuestion, type FineReport } from './join.ts'
 
 export interface MergeOptions {
   /** 划重点等资料的文字（会截短到约 4000 字） */
@@ -37,6 +37,12 @@ export interface MergeOptions {
   samples?: number
   /** 首次归并的独立调用数。设为 3 可按作答方式和方法词取共识，1 为单次。省略时沿用 samples（默认 1）。 */
   firstMergeSamples?: number
+  /** 首次建表时按学生要练习的知识或步骤归并。 */
+  firstMergeStudy?: boolean
+  /** 首次共识中，至少三份全票时允许识记、阐释题跨作答方式。 */
+  unanimousConcepts?: boolean
+  /** 首次归并在粗粒度补救后定向复核疑似重复的小考点。 */
+  firstMergeFine?: boolean
   /**
    * 粒度检查与补救。默认 { remedy: 'split' }：检查出可疑考点时，把可疑考点的题单独送模型拆一次，
    * 拼回去后惩罚分更低才采用。false = 不检查（和 v4 一样只调一次）。
@@ -61,7 +67,7 @@ export interface GranularityOptions {
 /** 一次模型调用的记录（命中缓存时 costYuan 为 0，tokens 是当初那次调用的） */
 export interface MergeCall {
   step: string
-  kind: 'merge' | 'split' | 'resample'
+  kind: 'merge' | 'split' | 'resample' | 'join'
   cached: boolean
   costYuan: number
   usage: LlmUsage
@@ -72,10 +78,12 @@ export interface MergeCall {
 export interface GranularityReport {
   /** all：首次归并；new：增量加卷（只看新建考点） */
   scope: 'all' | 'new'
+  /** 定向合并单独记录。before、chosen 与 candidates 保留原粗粒度检查的口径。 */
+  fine?: FineReport
   range: PointRange
   /** 首轮归并的检查，多次采样时检查共识结果 */
   before: GranularityCheck
-  /** 实际做了的补救 */
+  /** 粗粒度阶段实际做的补救。定向合并单列在 fine 中。 */
   remedy: 'none' | 'split' | 'resample'
   /** 补救得到的候选（tag：split / resample#2 …）及其检查结果 */
   candidates: { tag: string; check: GranularityCheck }[]
@@ -83,7 +91,7 @@ export interface GranularityReport {
   chosen: string
   /** 采用的结果的检查 */
   final: GranularityCheck
-  /** 补救调用失败时的原因（失败不影响归并，沿用第一次结果） */
+  /** 补救失败时的原因。归并仍返回最近一次成功的结果。 */
   error?: string
 }
 
@@ -110,6 +118,7 @@ export interface RawMerge {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const HAS_CJK = /[一-鿿]/
+const CONCEPT_RESPONSES: ReadonlySet<Question['response']> = new Set(['choice_single', 'choice_multi', 'true_false', 'blank', 'short_text', 'essay'])
 
 /** 生成校验器：题目编号集合与已有考点编号集合固定，模型必须恰好覆盖全部题目 */
 export function makeMergeValidator(qRefs: string[], eRefs: string[]) {
@@ -243,6 +252,9 @@ export async function mergePoints(
     const validate = makeMergeValidator(qRefs, eRefs)
     const samples = Math.max(1, Math.floor(opts.samples ?? 1))
     const firstSamples = existing.length ? undefined : opts.firstMergeSamples
+    const prompt = !existing.length && opts.firstMergeStudy
+      ? { system: MERGE_STUDY_SYSTEM, promptVersion: PROMPT_VERSIONS.merge_study }
+      : { system: MERGE_SYSTEM, promptVersion: PROMPT_VERSIONS.merge_points }
     if (firstSamples !== undefined && (!Number.isSafeInteger(firstSamples) || firstSamples < 1)) {
       throw new Error('首次归并的调用次数须为正整数')
     }
@@ -269,22 +281,24 @@ export async function mergePoints(
         throw error
       }
     }
-    // 一轮归并（samples > 1 时取共识）；tag 区分补救时的重问
+    let firstVotes: RawMerge[] = []
+    // 一轮归并（samples > 1 时取共识），tag 区分补救时的重问
     const runMerge = async (tag: string, kind: MergeCall['kind']): Promise<RawMerge> => {
       const methodSamples = kind === 'merge' ? firstSamples : undefined
       const k = methodSamples ?? samples
       const ask = (i: number) => call({
         // 保留单次的缓存键，增加采样时只需补上其余回包。
         step: baseStep + tag + (i === 0 ? '' : `#s${i + 1}`),
-        promptVersion: PROMPT_VERSIONS.merge_points, system: MERGE_SYSTEM, user, validate, ...common,
+        ...prompt, user, validate, ...common,
       }, kind)
       if (k === 1) return ask(0)
       const attempts = await Promise.allSettled(Array.from({ length: k }, (_, i) => ask(i)))
       const results = attempts.flatMap(a => a.status === 'fulfilled' ? [a.value] : [])
       const failure = attempts.find(a => a.status === 'rejected')
       if (failure && (!results.length || existing.length)) throw failure.reason
+      if (kind === 'merge' && !existing.length && opts.firstMergeFine) firstVotes = results
       if (results.length === 1) return results[0]
-      return consensusMerge(results, qRefs, methodSamples ? todo.map(id => qById.get(id)!.q) : undefined)
+      return consensusMerge(results, qRefs, methodSamples ? todo.map(id => qById.get(id)!.q) : undefined, opts.unanimousConcepts)
     }
 
     let data = await runMerge('', 'merge')
@@ -293,10 +307,10 @@ export async function mergePoints(
     if (gOpts) {
       const range = estimatePointRange(papers)
       const large = largeQuestionIds(papers)
-      const gQuestions: GranularityQuestion[] = todo.map((id, i) => {
+      const gQuestions: FineQuestion[] = todo.map((id, i) => {
         const { q, paper } = qById.get(id)!
         return {
-          ref: qRefs[i], paperId: paper.id, score: q.score, large: large.has(id),
+          ref: qRefs[i], paperId: paper.id, score: q.score, large: large.has(id), stem: q.stem, response: q.response,
           label: `${paper.year ?? paper.id} ${q.section} 第${q.no}题`,
         }
       })
@@ -305,6 +319,7 @@ export async function mergePoints(
       const before = check(data)
       const report: GranularityReport = { scope, range, before, remedy: 'none', candidates: [], chosen: 'original', final: before }
       const remedy = gOpts.remedy ?? 'split'
+      const original = data
       if (before.triggered && remedy !== 'off') {
         let best = { tag: 'original', data, check: before }
         try {
@@ -361,6 +376,36 @@ export async function mergePoints(
         data = best.data
         report.chosen = best.tag
         report.final = best.check
+      }
+      if (opts.firstMergeFine && scope === 'all' && !report.error) {
+        const pairs = findFinePairs(data, gQuestions, range.hi, firstVotes, report.chosen === 'split' ? original : undefined)
+        const start = report.final
+        const penalty = finePenalty(start.penalty, pairs, data, data)
+        const fine: FineReport = { count: start.pointCount, upper: range.hi, pairs, before: penalty, after: penalty, joined: 0 }
+        report.fine = fine
+        if (pairs.length && remedy !== 'off') {
+          try {
+            const joins = await call({
+              step: 'merge_join' + suffix, promptVersion: PROMPT_VERSIONS.merge_join, system: MERGE_JOIN_SYSTEM,
+              user: buildJoinUser(data, pairs, qRefs, questionLines), validate: makeJoinValidator(data, pairs), ...common,
+            }, 'join')
+            const candidate = applyJoins(data, pairs, joins)
+            const structural = check(candidate)
+            fine.candidate = finePenalty(structural.penalty, pairs, data, candidate)
+            // 同卷大题、分值占比和数量下限优先于去重，不能用少几个考点抵消新问题。
+            const overweight = structural.issues.some(x => x.kind === 'score_share'
+              && qRefs.some(q => candidate.assign[q] === x.ref && data.assign[q] !== x.ref))
+            if (fine.candidate < penalty && structural.collisions <= start.collisions && !overweight
+                && structural.pointCount >= Math.min(range.lo, start.pointCount)) {
+              data = candidate
+              fine.after = fine.candidate
+              fine.joined = joins.length
+              report.final = structural
+            }
+          } catch {
+            report.error = '相近考点复核未完成，已保留复核前的分组'
+          }
+        }
       }
       granularity = report
     }
@@ -461,9 +506,9 @@ function clonePoint(p: ExamPoint): ExamPoint {
  * 1. 每次采样里每道题的标签 = 已有考点编号（E*）或新考点名（规范化后）
  * 2. 两题的共现率 = 同组的采样次数 ÷ k；平均连接凝聚聚类，簇间平均共现率 > 0.5 才合并（过半数同意）
  * 3. 每个簇按（题 × 采样）投票选标签：E* 直接挂已有考点；新考点取得票最多且没被别的簇用掉的名字，其余名字做别名
- * 传入原题时，跨作答方式的共现票需有题面方法词佐证。返回合成的 RawMerge，后续沿用 applyMergeResult。
+ * 传入原题时，跨作答方式须有方法词佐证。可选允许至少三份全票支持的识记、阐释题跨题型。
  */
-export function consensusMerge(samples: RawMerge[], qRefs: string[], questions?: Pick<Question, 'response' | 'stem' | 'options'>[]): RawMerge {
+export function consensusMerge(samples: RawMerge[], qRefs: string[], questions?: Pick<Question, 'response' | 'stem' | 'options'>[], unanimousConcepts = false): RawMerge {
   const k = samples.length
   const n = qRefs.length
   if (!k || (questions && questions.length !== n)) throw new Error('共识需要成功的归并结果，题目与编号须逐一对应')
@@ -509,13 +554,15 @@ export function consensusMerge(samples: RawMerge[], qRefs: string[], questions?:
   for (const row of labels) for (const l of row) labelTotal.set(l, (labelTotal.get(l) ?? 0) + 1)
 
   const supports = questions && methodEvidence(questions, [...display.keys()].map(l => l.slice(2)))
+  // 识记、阐释可以换问法。步骤、作图、证明等练习继续要求题面方法词相符。
+  const concepts = unanimousConcepts && k >= 3 && questions?.map(q => CONCEPT_RESPONSES.has(q.response))
   // 矩阵存同组票数。相同作答方式也必须得到模型的同组票。
   const co: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      if (supports && !supports(i, j)) continue
       let c = 0
       for (let s = 0; s < k; s++) if (labels[s][i] === labels[s][j]) c++
+      if (supports && !supports(i, j) && !(concepts && c === k && concepts[i] && concepts[j])) continue
       co[i][j] = co[j][i] = c
     }
   }

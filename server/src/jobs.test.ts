@@ -40,7 +40,7 @@ test('分析任务：提取 → 归并 → 统计，结果落库，SSE 推送进
     // 卡住第一次模型调用，先连上 SSE 再放行
     const gate = deferred()
     s.llm.before = (_req, n) => (n === 1 ? gate.promise : undefined)
-    const { job } = await c.json('POST', `/api/courses/${course.id}/analyze`, 202, { json: {} })
+    const { job } = await c.json('POST', `/api/courses/${course.id}/analyze`, 202, { json: { firstMergeSamples: 1 } })
     assert.equal(job.status, 'running')
     assert.deepEqual(
       job.steps.map((x: { key: string }) => x.key.replace(/:.*/, '')),
@@ -130,7 +130,7 @@ test('任务续跑：第二份卷提取失败 → 任务失败；续跑时只补
     s.llm.before = (req) => {
       if (failing && req.step === 'extract_paper' && /2023-2024/.test(String(req.user))) throw new Error('模拟：服务商 503')
     }
-    const { job } = await c.json('POST', `/api/courses/${course.id}/analyze`, 202)
+    const { job } = await c.json('POST', `/api/courses/${course.id}/analyze`, 202, { json: { firstMergeSamples: 1 } })
     const failed = await c.waitJob(job.id)
     assert.equal(failed.status, 'failed')
     assert.match(failed.error, /读卷子：B\.txt失败：模拟：服务商 503/)
@@ -175,7 +175,7 @@ test('服务重启：跑到一半的任务标成中断，新进程里续跑完�
     await ca.upload(course.id, [{ name: 'B.txt', data: PAPER_B }], 'past_paper')
     // 第二次调用永远卡住，模拟进程在任务中途退出
     llm1.before = (_r, n) => (n === 2 ? new Promise<void>(() => {}) : undefined)
-    const { job } = await ca.json('POST', `/api/courses/${course.id}/analyze`, 202)
+    const { job } = await ca.json('POST', `/api/courses/${course.id}/analyze`, 202, { json: { firstMergeSamples: 1 } })
     while (llm1.calls.length < 2) await new Promise((r) => setTimeout(r, 5))
     a.close()
 
@@ -253,7 +253,8 @@ test('题多时归并分批：每批结果落库，全部题都有归属', async
       ['B.txt', PAPER_B],
       ['C.txt', PAPER_C],
     ])
-    assert.equal(s.llm.stepsCalled('merge_points'), 3)
+    // 默认首次归并独立调用 5 次取共识（FIRST_MERGE_DEFAULTS），后面两批是增量，各 1 次
+    assert.equal(s.llm.stepsCalled('merge_points'), 7)
     const pts = await c.json('GET', `/api/courses/${course.id}/points`, 200)
     assert.equal(pts.unassignedQuestions, 0)
     assert.equal(pts.points.length, 4)

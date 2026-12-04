@@ -876,3 +876,21 @@ Hono + `@hono/node-server`，`node:sqlite`，数据在仓库根 `.data/`（`app.
 
 - 已登录的本机页面可调用 `POST /api/llm/models`，用待连接或本机已保存的凭据获取 `{ models: string[] }`。目录和连接测试共用地址规则，省略 Key 时须匹配原服务商、协议和地址。列型号不发对话，也不写入模型设置或用量表。
 - 设置页与首次接入卡片共用文字、看图型号选择。中转站和 OpenRouter 由学生点「获取模型列表」，两栏共用这次结果。换连接后须重新获取。目录失败可以手填，最终型号通过已有的「接上」流程验证并保存。接口约束与实测见 [M4-F](M4F.md)。
+
+### 2026-12-04 · M4-D 首次归并的过细复核
+
+- 分析接口新增可选布尔字段 `firstMergeStudy`、`unanimousConcepts`、`firstMergeFine`，与 `firstMergeSamples` 一起随分析任务保存，只在首批没有已有考点时生效。教学目标提示词采用独立版本 `merge-points-study-v1`。全票规则允许至少三份有效回复全票同意的识记、阐释题跨题型取共识。定向合并在共识和原有拆分之后，至多调用一次 `merge_join` 复核相近的小考点。
+- 定向合并使用 `merge-join-v1`。候选限于有证据的整对考点。校验允许模型弃权，拒绝越界、重叠、与无关考点重名的合并。候选须降低冻结题对清单上的总惩罚，且保住大题、卷面分和考点数下限。失败时仍返回最近一次成功的分组。
+- `MergeResult.calls` 按发起次序记录 `kind: 'join'` 和已知费用。`granularity.fine` 记录复核前的考点数、上限、候选对、原分、候选分、采用分和合并对数。`granularity.before`、`chosen`、`candidates` 继续描述粗粒度阶段，`final` 对应最终归属。任务步骤中的 `chosen` 可为 `join` 或 `split+join`。默认与验收数字见 [M4-D](M4D.md)。
+
+### 2026-12-04 · M4-H 首次归并的跨模型复测
+
+- `eval/merge-fine-live.ts` 接受官方 `gpt-6.2-sol` 或经 `EVAL_RELAY_BASE_URL`、`EVAL_RELAY_API_KEY` 选择的 DeepSeek 型号。DeepSeek 批次写入 `.data/m4h/`，按官方 flash 单价累计，`--prior` 与 `--resume` 的已用金额一并计入 ¥8 上限。GPT 沿用 `.data/m4d/` 和 ¥27 上限。
+- 新批次在 `connection.json` 记录服务商、请求型号和实际基础地址。每个批次独占一个缓存目录，续跑先核对这三个值，再按产品请求指纹恢复成功或失败的采样。无连接记录的旧批次按当时唯一允许的官方 GPT 连接读取。`--verify` 只读批次及题集，无需配置密钥。[复测结果与默认值](M4H.md)
+
+### 2026-12-04 · M4-G 课堂出题思考与走查额度
+
+- 课堂需要模型生成整题或拆步时，在支持 DeepSeek 思考协议的连接上发送 `thinking.type=enabled`。单次截断重写可把输出额度从 6144 提到 12288。普通讲解、提示和程序出题继续用原配置。自定义 Chat Completions 连接仅对本次实测的 `deepseek-v4.1-flash-1017` 显式使用该协议。缓存按最终发出的思考参数区分，学生端沿用现有课堂事件。
+- 拆步按学生实际看到的顺序防泄题。数值与日期在分配题号之前核对，短日期不再作为减法算式验分。走查可用 `WALK_QUESTION_MODE` 比较关思考、整轮思考和独立出题，后者的讲解和题稿分别按 `lesson-explanation-v1`、`lesson-question-v3` 计量。
+- `WALK_ROUND_BUDGET_YUAN` 覆盖对应轮次的共享额度，DeepSeek 轮默认仍是 5 元。`WALK_OPENAI_BUDGET_YUAN` 为同一账本中的 GPT 老师、学生和裁判设置合计额度。中转课程按返回用量结算，未返回用量的请求保留预留金额。[实测与发布判断](M4G.md)
+- 服务商以 401、402、403 拒绝请求时，走查记录为评测受限。续跑从该人设中断处恢复，已判定的课堂泄题或段内卡死仍保留。真实账户拒绝预扣和本地费用预留分别记录。

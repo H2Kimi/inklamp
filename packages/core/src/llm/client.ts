@@ -71,6 +71,8 @@ export interface ChatStreamRequest<Message extends ChatMessage = ChatStreamMessa
   temperature?: number
   maxTokens?: number
   thinking?: ThinkingMode
+  /** 课堂可在已验证的中转型号上显式发送 DeepSeek 开关。其他请求沿用连接预设。 */
+  useDeepSeekRelayThinking?: boolean
   /** 每收到一段正文回调一次；命中缓存时按小块回放 */
   onDelta?: (text: string) => void
   /** 调用方取消（例如浏览器断开）：中止请求，不重试 */
@@ -267,6 +269,11 @@ export function cacheScope(provider: ProviderId | undefined, protocol: Protocol,
 /** 实际发给服务商的思考设置：只有 DeepSeek（Chat Completions）发，其他服务商按预设关掉，不进缓存键 */
 export function wireThinking(provider: ProviderId, protocol: Protocol, requested?: ThinkingMode, fallback?: ThinkingMode): ThinkingMode | undefined {
   return providerPreset(provider).thinking === 'deepseek' && protocol === 'openai' ? requested ?? fallback : undefined
+}
+
+/** 目前仅这个中转型号经过课堂实测，不能由名称前缀推断其他模型的协议。 */
+export function supportsDeepSeekRelayThinking(provider: ProviderId | undefined, protocol: Protocol | undefined, model: string) {
+  return provider === 'custom' && protocol === 'openai' && model === 'deepseek-v4.1-flash-1017'
 }
 
 /** 一个连接（客户端的设置）：用来在客户端外面算出和客户端一模一样的缓存键 */
@@ -543,7 +550,8 @@ export function createLlmClient(opts: CreateLlmClientOptions): LlmClientExt {
 
   async function chatStream(req: ChatStreamRequest<ChatMessage>): Promise<ChatStreamResult> {
     const model = req.model ?? defaultModel
-    const thinking = effectiveThinking(req.thinking)
+    const thinking = req.useDeepSeekRelayThinking && supportsDeepSeekRelayThinking(provider, protocol, model)
+      ? req.thinking : effectiveThinking(req.thinking)
     const cacheSystem = protocol === 'anthropic' && !!opts.promptCache && (req.step === 'lesson_turn' || req.step === 'tutor_turn')
     const key = completionCacheKey(req, model, req.messages, thinking, scope, cacheSystem)
     const t0 = Date.now()

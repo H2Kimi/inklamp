@@ -9,7 +9,14 @@ import { livePrice, liveRelay, worstCharge, type Selection } from '../live.ts'
 
 export function diskCheck(dir: string) {
   const s = statfsSync(dir)
-  if (s.bavail * s.bsize < 300 * 1024 ** 2) throw new Error('剩余磁盘不足 300 MB，走查暂停')
+  if (s.bavail * s.bsize < 400 * 1024 ** 2) throw new Error('剩余磁盘不足 400 MB，走查暂停')
+}
+
+function readLimit(value: string | undefined, fallback: number) {
+  if (value === undefined) return fallback
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) throw new Error('走查额度须为有限正数')
+  return n
 }
 
 export class Meter {
@@ -18,9 +25,14 @@ export class Meter {
   run: string
   course: string
   dir: string
+  limit: number
+  openaiLimit: number
   blocked = ''
   pending = new Set<Promise<void>>()
-  constructor(file: string, round: string, run: string, course: string) {
+  constructor(file: string, round: string, run: string, course: string, budget = process.env.WALK_ROUND_BUDGET_YUAN,
+    openaiBudget = process.env.WALK_OPENAI_BUDGET_YUAN) {
+    this.limit = readLimit(budget, round === 'deepseek' ? 5 : Infinity)
+    this.openaiLimit = readLimit(openaiBudget, Infinity)
     this.db = new DatabaseSync(file)
     this.dir = dirname(file)
     this.db.exec(`PRAGMA busy_timeout=10000;
@@ -32,21 +44,27 @@ export class Meter {
     this.course = course
   }
 
-  private reserve(role: string, model: string, amount: number): number | bigint | 'wait' | 'limit' {
+  private reserve(role: string, selection: Selection, amount: number): number | bigint | 'wait' | 'limit' {
     const db = this.db, now = Date.now()
     db.exec('BEGIN IMMEDIATE')
     try {
-      if (this.round === 'deepseek') {
+      const caps = [{ limit: this.limit, where: 'round=?', value: this.round, name: '本轮' }]
+      // 现场计价只接受 OpenAI 和 deepseek-* 型号。两个任课轮次中的 GPT 学生、裁判也占同一额度。
+      if (selection.provider === 'openai') caps.push({ limit: this.openaiLimit, where: 'model NOT LIKE ?', value: 'deepseek-%', name: 'GPT' })
+      for (const cap of caps) {
+        if (!Number.isFinite(cap.limit)) continue
         const row = db.prepare(`SELECT COALESCE(SUM(COALESCE(yuan,reserve)),0) AS total,
           COALESCE(SUM(CASE WHEN yuan IS NULL AND until>? THEN reserve ELSE 0 END),0) AS sending
-          FROM charges LEFT JOIN sending USING(id) WHERE round=?`).get(now, this.round)!
-        if (Number(row.total) + amount > 5) {
+          FROM charges LEFT JOIN sending USING(id) WHERE ${cap.where}`).get(now, cap.value)!
+        if (Number(row.total) + amount > cap.limit) {
           db.exec('COMMIT')
-          return Number(row.total) - Number(row.sending) + amount <= 5 ? 'wait' : 'limit'
+          if (Number(row.total) - Number(row.sending) + amount <= cap.limit) return 'wait'
+          this.blocked = `${cap.name}合计预留将超过 ${cap.limit} 元`
+          return 'limit'
         }
       }
       const id = db.prepare('INSERT INTO charges(round,run,course,role,model,at,reserve) VALUES(?,?,?,?,?,?,?)')
-        .run(this.round, this.run, this.course, role, model, now, amount).lastInsertRowid
+        .run(this.round, this.run, this.course, role, selection.model, now, amount).lastInsertRowid
       db.prepare('INSERT INTO sending VALUES(?,?)').run(id, now + 75_000)
       db.exec('COMMIT')
       return id
@@ -68,14 +86,13 @@ export class Meter {
       const body = String(init?.body)
       const max = worstCharge(body, selection, 16_384)
       const db = this.db, start = Date.now()
-      let reservation = this.reserve(role, selection.model, max)
+      let reservation = this.reserve(role, selection, max)
       while (reservation === 'wait') {
         // 其他课还在生成，等实际扣费释放预留，再判断这一题能不能出。
         await delay(250, undefined, { signal: init?.signal ?? undefined })
-        reservation = this.reserve(role, selection.model, max)
+        reservation = this.reserve(role, selection, max)
       }
       if (reservation === 'limit') {
-        this.blocked = '第二轮合计预留将超过 5 元'
         return Response.json({ error: { message: this.blocked } }, { status: 402 })
       }
       const id = reservation, release = () => db.prepare('DELETE FROM sending WHERE id=?').run(id)
@@ -86,8 +103,12 @@ export class Meter {
       if (!response.ok) {
         // 明确拒收的请求没有生成。服务端故障的扣费未知，保留预留。
         if (response.status >= 400 && response.status < 500) db.prepare('UPDATE charges SET yuan=0 WHERE id=?').run(id)
-        if (response.status === 401 || response.status === 402) {
-          this.blocked = selection.provider + (response.status === 401 ? ' 拒绝本次凭证（401）' : ' 账户余额不足（402）')
+        if (response.status === 401 || response.status === 402 || response.status === 403) {
+          const error = response.status === 403
+            ? await response.clone().json().catch(() => null) as { error?: { code?: unknown } } | null : null
+          const reason = { 401: '拒绝本次凭证', 402: '账户余额不足',
+            403: error?.error?.code === 'insufficient_user_quota' ? '可用额度不足以预留本次生成' : '拒绝当前模型请求' }[response.status]
+          this.blocked = `${selection.provider} ${reason}（${response.status}）`
         }
         release()
         return response

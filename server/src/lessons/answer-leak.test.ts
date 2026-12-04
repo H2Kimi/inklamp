@@ -1,6 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { concludedValues, revealsIndex, revealsKey, stemStatesAnswer } from './questions.ts'
+import { stemRevealsKey } from './leaks.ts'
+
+test('数值结论按完整的数读，条件和同一题里的提问分开看', () => {
+  assert.equal(revealsKey('读数为 0.021，下一项在 10.02 处。', '0.02'), false)
+  assert.equal(revealsKey('结果为 0.0200。', '0.02'), true)
+  assert.equal(revealsKey('例子取在 x=2 处。', '2'), false)
+  assert.equal(revealsKey('解得 x=2 时满足。', '2'), true)
+  assert.equal(stemRevealsKey('在 x=2 处，切线斜率等于多少？', '2'), false)
+  assert.equal(stemRevealsKey('一袋还剩 6 个，加入另一袋，结果等于多少？', '6'), false)
+  assert.equal(stemRevealsKey('结果=2，请填空。', '2'), true)
+})
 
 test('「正确答案是…」只查新题题面：讲解原题时这么说不算泄题（12-02 用户实测「矩阵的秩」反复被拦）', () => {
   assert.equal(stemStatesAnswer(String.raw`求矩阵 $A=\begin{pmatrix}1&2\\2&4\end{pmatrix}$ 的秩。`), false)

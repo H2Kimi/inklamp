@@ -97,3 +97,35 @@ test('续跑只用已经落库的原答恢复旧课，发现回执有偏差就�
   saved.turn!.seq++
   await assert.rejects(restore(join(root, '错回执'), cache, flash, 'probability', 'serious', [row], recordings), /与原回执不同/)
 })
+
+test('正式课堂在官方、旧式中转和设置页的中转连接上都只在出题时开思考', async t => {
+  mkdirSync(data, { recursive: true })
+  for (const connection of ['official', 'legacy', 'custom', 'other']) {
+    const dir = mkdtempSync(join(data, '思考开关-'))
+    const base = connection === 'official' ? llm.PROVIDERS.deepseek.baseUrl : 'https://relay.example.test/v1'
+    const model = connection === 'other' ? 'gpt-test' : connection === 'official' ? flash.model : 'deepseek-v4.1-flash-1017'
+    const env = connection === 'legacy' ? { DEEPSEEK_API_KEY: 'test-key', DEEPSEEK_BASE_URL: base, LLM_MODEL: model } :
+      { LLM_PROVIDER: connection === 'official' ? 'deepseek' : 'custom', LLM_BASE_URL: base, LLM_API_KEY: 'test-key', LLM_MODEL: model }
+    const modes: unknown[] = []
+    const host = await openClassroom(dir, { env, async send(url, init) {
+      const request = JSON.parse(String(init?.body))
+      assert.equal(new URL(String(url)).origin, new URL(base).origin)
+      assert.equal(request.model, model)
+      modes.push(request.thinking)
+      const content = '先看题目的条件。\n@@META {"quiz":{"stem":"写出这种关系的名称。","answers":["相互独立"]}}'
+      const packet = (choices: unknown[]) => 'data: ' + JSON.stringify({ choices }) + '\n\n'
+      return new Response(packet([{ delta: { reasoning_content: '私有推理样本' } }]) +
+        packet([{ delta: { content }, finish_reason: 'stop' }]) + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
+    } }, fetch)
+    t.after(async () => { await host.close(); rmSync(dir, { recursive: true }) })
+    const { prefix, lessons, json } = await importLessons(host, '思考模式测试', 'probability', 'zero')
+    const opened = await json<{ session: { id: string } }>(prefix + '/lessons/' + lessons[0].id + '/sessions', {})
+    const path = '/api/lessons/sessions/' + opened.session.id + '/turns'
+    const start = await (await host.request(path, { action: 'start' }, 'start')).text()
+    assert.match(start, /event: done/)
+    assert.doesNotMatch(start, /相互独立|私有推理样本/)
+    const hint = await (await host.request(path, { action: 'hint' }, 'hint')).text()
+    assert.match(hint, /event: done/)
+    assert.deepEqual(modes, connection === 'other' ? [undefined, undefined] : [{ type: 'enabled' }, { type: 'disabled' }])
+  }
+})

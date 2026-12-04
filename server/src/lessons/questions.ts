@@ -83,7 +83,7 @@ export function drawQuestion(s: SessionRow<SessionState>, family: math.VariantFa
 export function checkQuestion(g: SegGate, state: SessionState, input: string): CheckResult {
   const st = state.checks.find(c => c.id === g.checkId)
   const spec = g.path?.items[g.path.index]?.answer ?? (st?.anchor === 'original' ? state.anchor?.answer : st && math.variantFamily(st.family)!.make(st.seed).answer)
-  if (!spec) return { source: g.source ?? 'tutor', checkId: g.checkId!, correct: matchesKey(g.answers ?? [], input), normalized: input, expected: '' }
+  if (!spec) return { source: g.source ?? 'tutor', checkId: g.checkId!, correct: matchesKey(g.answers ?? [], input, g.stem), normalized: input, expected: '' }
   const result = math.verifyAnswer(spec, input)
   const parts = !g.path && math.checkVariantParts(spec, input) || undefined
   const wrong = parts?.filter(p => !p.correct).map(p => p.label)

@@ -3,7 +3,7 @@ import type { Question } from '../types.ts'
 type MethodQuestion = Pick<Question, 'response' | 'stem' | 'options'>
 
 /** 相邻两个汉字作为词片，避免依赖某门课的词表或分词器。 */
-function wordPairs(text: string): Set<string> {
+export function wordPairs(text: string): Set<string> {
   return new Set(Array.from(text.normalize('NFKC').matchAll(/(?=(\p{Script=Han}{2}))/gu), match => match[1]))
 }
 

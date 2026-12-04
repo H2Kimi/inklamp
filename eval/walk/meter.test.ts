@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { llm } from '@exam/core'
 import { flash, liveClient, sol } from '../live.ts'
 import { Meter } from './meter.ts'
-import { data } from './run.ts'
+import { data, interruptedLesson } from './run.ts'
 import { Tape, emptyRecording } from '../tape.ts'
 import { diagnose, requestedCurve } from './diagnostics.ts'
 
@@ -92,4 +92,43 @@ test('流最后的独立用量事件也结算，已拒收的请求不消耗额�
     [[429, null, null, null, null], [200, 120, 30, 10, 20]])
   assert.equal(meter.db.prepare('SELECT yuan FROM charges WHERE status=429').get()!.yuan, 0)
   await meter.close()
+})
+
+test('调高或调低每轮上限，GPT 学生与另一轮老师仍共用 GPT 额度', async t => {
+  mkdirSync(data, { recursive: true })
+  const dir = mkdtempSync(join(data, '额度-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const file = join(dir, '用量.sqlite')
+  for (const value of ['', '0', '-1', 'NaN', 'Infinity']) assert.throws(() => new Meter(file, 'deepseek', '试跑', '概率', value), /有限正数/)
+  const ds = new Meter(file, 'deepseek', '试跑一', '概率', '8', '2')
+  const gpt = new Meter(file, 'openai', '试跑二', '线代', '6', '2')
+  t.after(() => ds.close())
+  t.after(() => gpt.close())
+  ds.db.prepare('INSERT INTO charges(round,model,yuan) VALUES(?,?,?)').run('deepseek', flash.model, 6)
+  const send = async () => Response.json({ choices: [{ message: { content: '收到' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } })
+  const body = JSON.stringify({ model: sol.model, max_completion_tokens: 100 })
+  const url = 'https://api.openai.com/v1/chat/completions'
+  assert.equal((await ds.transport('student', sol, send)(url, { body })).status, 200)
+  ds.db.prepare('INSERT INTO charges(round,model,yuan) VALUES(?,?,?)').run('deepseek', sol.model, 1.999)
+  assert.equal((await gpt.transport('teacher', sol, send)(url, { body })).status, 402)
+  assert.match(gpt.blocked, /GPT.*2 元/)
+})
+
+test('中转拒绝当前请求时停止走查，旧录制的凭证错误可续跑', async t => {
+  mkdirSync(data, { recursive: true })
+  const dir = mkdtempSync(join(data, '拒绝连接-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const meter = new Meter(join(dir, '用量.sqlite'), 'openai', '测试', '概率')
+  t.after(() => meter.close())
+  const body = JSON.stringify({ model: sol.model, max_completion_tokens: 100 })
+  await meter.transport('teacher', sol, async () => new Response(null, { status: 403 }))('https://api.openai.com/v1/chat/completions', { body })
+  assert.match(meter.blocked, /403/)
+  await meter.transport('teacher', sol, async () => Response.json({ error: { code: 'insufficient_user_quota' } }, { status: 403 }))('https://api.openai.com/v1/chat/completions', { body })
+  assert.match(meter.blocked, /可用额度不足.*403/)
+  const item = { session: '测试', round: 2, attempt: 4, segment: 's1', action: 'next', quote: '' }
+  const stop = { ...item, kind: '请求卡死', reason: '重试已用完' }
+  const denied = { ...item, kind: '流内错误', reason: '模型 Key 无效，请检查启动设置后重启 Inklamp。' }
+  assert.ok(interruptedLesson({ outcome: 'stuck', issues: [denied, stop] }))
+  assert.ok(!interruptedLesson({ outcome: 'stuck', issues: [{ ...denied, round: 1 }, stop] }))
+  assert.ok(!interruptedLesson({ outcome: 'stuck', issues: [{ ...denied, kind: '输出被拦', reason: '题目里带出了答案' }, stop] }))
 })

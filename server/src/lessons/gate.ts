@@ -1,6 +1,8 @@
 /** 段末检查的规则。一次作答只更新当前这一题，换题保留本段累计错数和独立连对数。 */
 import { math, tutor } from '@exam/core'
 import { matchVariants } from '../practice.ts'
+import { asksCalendarDate, calendarDate } from './calendar.ts'
+import { matchesQuantity } from './units.ts'
 import type { LessonCtx } from './common.ts'
 import type { SegGate } from './progress.ts'
 
@@ -61,7 +63,13 @@ export function recoveryFamily(lc: LessonCtx, seg: tutor.LessonSegment, stem: st
 }
 
 /** 新题的答案由后端保管；等价数值、公式、全半角写法用现有的核对器。 */
-export function matchesKey(answers: string[], input: string) {
+export function matchesKey(answers: string[], input: string, stem = '') {
+  if (asksCalendarDate(stem, answers) && answers.every(a => calendarDate(a))) {
+    const date = calendarDate(input)
+    return !!date && answers.some(a => calendarDate(a) === date)
+  }
+  const quantity = matchesQuantity(stem, answers, input)
+  if (quantity !== undefined) return quantity
   return answers.some((value) => math.verifyAnswer({ type: 'text', value }, input.trim()).ok)
 }
 

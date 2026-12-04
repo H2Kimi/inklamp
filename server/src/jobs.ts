@@ -21,6 +21,14 @@ import {
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled'
 export type StepStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
 
+/**
+ * 学生首次分析时的归并默认值（12-04 定，依据 eval/reports/m4h-merge-deepseek.md 与 m4d-merge-fine.md）：
+ * 原提示词、独立归并 5 次取共识、选择填空等概念题全票才跨题型同组；定向合并和教学目标提示词不开。
+ * 推荐的 DeepSeek 在线代 33/49 题和近代史上四项门槛全过，GPT 与单次相当；每次分析的调用约为单次的 5 倍。
+ * 增量加卷沿用已有考点，不受影响。
+ */
+export const FIRST_MERGE_DEFAULTS = { samples: 5 as const, unanimousConcepts: true }
+
 export interface JobStepView {
   key: string
   label: string
@@ -55,6 +63,9 @@ export interface AnalyzeOptions {
   /** 已经提取过的往年卷也重新提取（同样的输入走缓存，不花钱） */
   reextract?: boolean
   firstMergeSamples?: 1 | 3 | 5
+  firstMergeStudy?: boolean
+  unanimousConcepts?: boolean
+  firstMergeFine?: boolean
   vision?: { sourceId: string; double: boolean }
   basis?: AnalysisBasis
   sourceStamp?: string
@@ -249,6 +260,7 @@ export class JobRunner {
       ...(this.syllabusHook ? [{ key: 'syllabus', label: '排课程表' }] : []),
     ]
     return this.queueJob(courseId, 'analyze', { reextract: opts.reextract, firstMergeSamples: opts.firstMergeSamples,
+      firstMergeStudy: opts.firstMergeStudy, unanimousConcepts: opts.unanimousConcepts, firstMergeFine: opts.firstMergeFine,
       basis, sourceStamp: stamp, outlineStamp }, steps)
   }
 
@@ -285,7 +297,8 @@ export class JobRunner {
     const other = this.activeJobFor(job.courseId)
     if (other && other.id !== jobId) throw new ApiError(409, '这门课已经有别的分析任务在跑了')
     if (job.kind === 'analyze' && job.options.sourceStamp && job.options.sourceStamp !== analysisSourceStamp(this.deps.db, job.courseId)) {
-      return this.createAnalyzeJob(job.courseId, { reextract: job.options.reextract })
+      return this.createAnalyzeJob(job.courseId, { reextract: job.options.reextract, firstMergeSamples: job.options.firstMergeSamples,
+        firstMergeStudy: job.options.firstMergeStudy, firstMergeFine: job.options.firstMergeFine, unanimousConcepts: job.options.unanimousConcepts })
     }
     const at = this.nowIso()
     tx(this.deps.db, () => {
@@ -520,7 +533,12 @@ export class JobRunner {
         for (const p of effectiveView(db, courseId).points) if (!existing.has(p.id)) existing.set(p.id, p)
       }
       if (existing.size) opts.existing = [...existing.values()]
-      else opts.firstMergeSamples = job.options.firstMergeSamples
+      else {
+        opts.firstMergeSamples = job.options.firstMergeSamples ?? FIRST_MERGE_DEFAULTS.samples
+        opts.firstMergeStudy = job.options.firstMergeStudy
+        opts.unanimousConcepts = job.options.unanimousConcepts ?? FIRST_MERGE_DEFAULTS.unanimousConcepts
+        opts.firstMergeFine = job.options.firstMergeFine
+      }
       if (outlineText) opts.outlineText = outlineText
       const res = await extract.mergePoints(this.llmFor(job), subset, opts)
       const r = persistMerge(db, courseId, opts.existing ?? [], res, this.nowIso())
@@ -537,12 +555,16 @@ export class JobRunner {
         `归并调用 ${initial.length} 次，取得 ${initial.length - failed} 份有效回复` +
         `${extra ? `，另有 ${extra} 次粒度复核调用` : ''}${cached ? `，共 ${cached} 次直接读取已有回复` : ''}。`)
       const g = res.granularity
-      if (g?.before.triggered) {
+      if (g && (g.before.triggered || g.fine?.pairs.length)) {
         const issues = g.before.issues.map((x) => x.message)
-        const kept = g.chosen === 'original'
-        const what = g.remedy === 'none' ? '没有补救' : kept ? '保留原归并结果' : `已${g.remedy === 'split' ? '拆分' : '重新归并'}（${g.before.pointCount} → ${g.final.pointCount} 个考点）`
-        this.log(job.id, g.error ? 'warn' : 'info', `第 ${batches} 批考点归得太粗：${issues.join('；')}。${what}${g.error ? `；补救失败：${g.error}` : ''}`)
-        remedied.push({ batch: batches, chosen: g.chosen, before: g.before.pointCount, after: g.final.pointCount, issues, ...(g.error ? { error: g.error } : {}) })
+        if (g.fine?.pairs.length) issues.push(`有 ${g.fine.pairs.length} 对相近考点`)
+        const actions: string[] = []
+        if (g.chosen !== 'original') actions.push(g.remedy === 'split' ? '拆分过宽的考点' : '重新归并')
+        if (g.fine?.joined) actions.push(`合并 ${g.fine.joined} 对考点`)
+        const what = actions.length ? actions.join('、') + `（${g.before.pointCount} → ${g.final.pointCount} 个考点）` : '沿用原分组'
+        const chosen = g.fine?.joined ? (g.chosen === 'original' ? 'join' : g.chosen + '+join') : g.chosen
+        this.log(job.id, g.error ? 'warn' : 'info', `第 ${batches} 批考点粒度复核：${issues.join('；')}。${what}${g.error ? `；补救失败：${g.error}` : ''}`)
+        remedied.push({ batch: batches, chosen, before: g.before.pointCount, after: g.final.pointCount, issues, ...(g.error ? { error: g.error } : {}) })
       }
     }
     return { status: 'done', result: { batches, newPoints: created, assigned, ...(remedied.length ? { granularity: remedied } : {}) } }
