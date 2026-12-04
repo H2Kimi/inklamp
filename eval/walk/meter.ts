@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { llm } from '@exam/core'
 import { readCompletion, readCompletionEvent } from '@exam/core/llm/protocol.ts'
-import { livePrice, worstCharge, type Selection } from '../live.ts'
+import { livePrice, liveRelay, worstCharge, type Selection } from '../live.ts'
 
 export function diskCheck(dir: string) {
   const s = statfsSync(dir)
@@ -56,8 +56,11 @@ export class Meter {
   transport(role: string, selection: Selection, network: typeof fetch = fetch): typeof fetch {
     return async (url, init) => {
       const target = new URL(String(url))
-      if (target.origin !== new URL(llm.PROVIDERS[selection.provider].baseUrl).origin || target.username || target.password ||
-          !target.pathname.endsWith('/chat/completions')) throw new Error('模型请求离开了选定的官方连接')
+      // 配了中转站时，DeepSeek 型号只放行中转站的地址（见 live.ts 的 liveRelay）
+      const relay = selection.provider === 'deepseek' ? liveRelay() : undefined
+      const allowed = relay ? relay.base.origin : new URL(llm.PROVIDERS[selection.provider].baseUrl).origin
+      if (target.origin !== allowed || target.username || target.password ||
+          !target.pathname.endsWith('/chat/completions')) throw new Error('模型请求离开了选定的连接')
       try { diskCheck(this.dir) } catch (e) {
         this.blocked = e instanceof Error ? e.message : '无法检查剩余磁盘'
         return Response.json({ error: { message: this.blocked } }, { status: 402 })

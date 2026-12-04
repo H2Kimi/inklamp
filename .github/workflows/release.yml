@@ -1,0 +1,250 @@
+name: 桌面版发布
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      MAKENSIS: /usr/bin/makensis
+      TZ: UTC
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      commit: ${{ steps.source.outputs.commit }}
+      mode: ${{ steps.source.outputs.mode }}
+      main_hash: ${{ steps.pack.outputs.main_hash }}
+      uninstall_hash: ${{ steps.pack.outputs.uninstall_hash }}
+      windows_id: ${{ steps.windows.outputs.artifact-id }}
+      mac_id: ${{ steps.mac.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: 核对标签、公开源码和签名配置
+        id: source
+        env:
+          CONFIGURED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+        run: |
+          set -euo pipefail
+          version=$(node --input-type=module -e "import { PACKAGE_VERSION } from './packaging/product.ts'; console.log(PACKAGE_VERSION)")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if [[ "$GITHUB_REF" != "refs/tags/$tag" && !( "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ) ]]; then
+            echo "请选择与程序版本一致的标签，或在同一提交的 main 上手动运行。" >&2
+            exit 1
+          fi
+          commit=$(git rev-parse HEAD)
+          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$commit"
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+          echo "SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          if [[ "$CONFIGURED" == true ]]; then
+            echo "mode=signed" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+            echo "SignPath 配置尚未齐备，本次生成未签名草稿。"
+          fi
+      - run: npm ci
+      - run: npm ci
+        working-directory: web
+      - name: 安装发行版的 NSIS 编译器
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nsis=3.09-4ubuntu1 nsis-common=3.09-4ubuntu1
+      - name: 构建主程序并从 NSIS 导出卸载程序
+        run: node scripts/build-app.ts win prepare "$RUNNER_TEMP/inklamp-windows"
+      - name: 保存本次构建的两个待签程序
+        if: steps.source.outputs.mode == 'signed'
+        id: programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-programs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/inklamp-windows/unsigned/
+          archive: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: 等待主程序和卸载程序的签名批准
+        if: steps.source.outputs.mode == 'signed'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-programs
+          github-artifact-id: ${{ steps.programs.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.source.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/inklamp-windows/signed
+      - name: 记录要安装的原件并封装安装器
+        id: pack
+        env:
+          MODE: ${{ steps.source.outputs.mode }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/inklamp-windows"
+          main_hash=$(sha256sum "$work/$MODE/Inklamp.exe")
+          uninstall_hash=$(sha256sum "$work/$MODE/卸载.exe")
+          echo "main_hash=${main_hash%% *}" >> "$GITHUB_OUTPUT"
+          echo "uninstall_hash=${uninstall_hash%% *}" >> "$GITHUB_OUTPUT"
+          node scripts/build-app.ts win installer "$work" "$MODE"
+      - name: 保存待签安装器
+        if: steps.source.outputs.mode == 'signed'
+        id: setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-installer-${{ github.run_attempt }}
+          path: dist/app/Inklamp-${{ steps.source.outputs.version }}-win-x64-setup.exe
+          archive: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: 等待安装器的签名批准
+        if: steps.source.outputs.mode == 'signed'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ steps.setup.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.source.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed-installer
+      - name: 保存最终 Windows 安装器
+        id: windows
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ github.run_attempt }}
+          path: ${{ steps.source.outputs.mode == 'signed' && format('{0}/signed-installer', runner.temp) || 'dist/app' }}/Inklamp-${{ steps.source.outputs.version }}-win-x64-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+      - name: 从同一提交构建两种芯片的 Mac 应用
+        run: npm run build:app:mac
+      - name: 保存 Mac 压缩包
+        id: mac
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-${{ github.run_attempt }}
+          path: dist/app/Inklamp-${{ steps.source.outputs.version }}-mac-*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  verify-windows:
+    needs: build
+    runs-on: windows-2025
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.windows_id }}
+          merge-multiple: true
+          path: installer
+      - name: 实际安装并核对学生拿到的主程序与卸载程序
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          MODE: ${{ needs.build.outputs.mode }}
+          MAIN_HASH: ${{ needs.build.outputs.main_hash }}
+          UNINSTALL_HASH: ${{ needs.build.outputs.uninstall_hash }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Confirm-Signature($path) {
+            if ($env:MODE -eq 'signed') {
+              $signature = Get-AuthenticodeSignature -LiteralPath $path
+              if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'SignPath Foundation') {
+                throw "Windows 未确认 SignPath Foundation 签名有效：$path"
+              }
+            }
+          }
+          $setup = (Resolve-Path "installer/Inklamp-$($env:TAG.Substring(1))-win-x64-setup.exe").Path
+          Confirm-Signature $setup
+          if ((Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru).ExitCode -ne 0) { throw '安装失败' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/Inklamp'
+          foreach ($entry in @(@('Inklamp.exe', $env:MAIN_HASH), @('卸载.exe', $env:UNINSTALL_HASH))) {
+            $path = Join-Path $app $entry[0]
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry[1]) { throw "安装到电脑的文件与构建原件不符：$path" }
+            Confirm-Signature $path
+          }
+          if ((Start-Process -FilePath (Join-Path $app '卸载.exe') -ArgumentList '/S' -Wait -PassThru).ExitCode -ne 0) { throw '卸载失败' }
+          if (Test-Path (Join-Path $app 'Inklamp.exe')) { throw '卸载后仍有主程序' }
+
+  draft:
+    needs: [build, verify-windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.windows_id }},${{ needs.build.outputs.mac_id }}
+          merge-multiple: true
+          path: downloads
+      - name: 校验最终文件并创建草稿
+        working-directory: downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+          MODE: ${{ needs.build.outputs.mode }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/existing-tags"
+          if grep -Fxq "$TAG" "$RUNNER_TEMP/existing-tags"; then
+            echo "这个标签已有草稿或正式版本，请检查已有版本。" >&2
+            exit 1
+          fi
+          product="Inklamp-${TAG#v}"
+          files=("$product-win-x64-setup.exe" "$product-mac-arm64.zip" "$product-mac-x64.zip")
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          url="$GITHUB_SERVER_URL/$GH_REPO/blob/$TAG"
+          {
+            echo "Inklamp 帮你用课程资料和历年题准备期末与补考。Windows 下载 setup.exe，苹果电脑按芯片选择 arm64（Apple 芯片）或 x64（Intel）压缩包。"
+            echo
+            if [[ "$MODE" == signed ]]; then
+              echo "Windows 已签名。发布者为 SignPath Foundation。"
+              echo
+              echo "Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)."
+            else
+              echo "Windows 未签名。首次打开时可能看到系统提醒，请按安装说明操作。"
+            fi
+            echo
+            echo "Mac 使用本地临时签名，尚无 Apple 开发者签名与公证。"
+            echo
+            echo "[Windows 安装说明]($url/docs/INSTALL-WINDOWS.md) · [Mac 安装说明]($url/docs/INSTALL-MACOS.md) · [代码签名政策 / Code signing policy]($url/CODE_SIGNING_POLICY.md)"
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" --draft --verify-tag --target "$COMMIT" --title "Inklamp $TAG" --notes-file "$RUNNER_TEMP/release-notes.md" "${files[@]}" SHA256SUMS.txt

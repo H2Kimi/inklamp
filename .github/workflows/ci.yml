@@ -7,15 +7,19 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     env:
       # 测试不需要 Electron 本体，只装 npm 包
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.15.0'
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -39,6 +43,8 @@ jobs:
           sha256sum -c .data/m3j-sim-reports/replay.sha256
       # 依赖私有试卷（fixtures/private）的测试在这里会自动跳过
       - run: npm test
+      - name: 签名原件的封装与失败重试
+        run: node --test .signpath/pack-windows.test.ts
       - run: npm run build
         working-directory: web
       - name: 用真实浏览器走完学生复习流程
@@ -46,8 +52,12 @@ jobs:
           E2E_REQUIRE_BROWSER: '1'
           E2E_WEB_DIST: web/dist
         run: |
-          export E2E_CHROMIUM="$(command -v google-chrome)"
-          test -x "$E2E_CHROMIUM"
+          E2E_CHROMIUM=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium) || {
+            echo "运行机找不到 Chrome 或 Chromium，无法检查学生复习流程。" >&2
+            exit 1
+          }
+          export E2E_CHROMIUM
+          "$E2E_CHROMIUM" --version
           export E2E_PLAYWRIGHT_DIR="$RUNNER_TEMP/inklamp-browser"
           npm install --prefix "$E2E_PLAYWRIGHT_DIR" --no-package-lock --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
           node_modules/.bin/tsc -p e2e --noEmit

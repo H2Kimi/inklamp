@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { llm } from '@exam/core'
-import { openLive, flash, sol, terra, liveClient, liveConnection, selectModel, type Provider, type Selection } from '../live.ts'
+import { openLive, flash, sol, terra, liveClient, liveConnection, liveRelay, selectModel, type Provider, type Selection } from '../live.ts'
 import { openClassroom, type TeacherSample } from '../sim/host.ts'
 import { importLessons } from '../sim/adapter.ts'
 import { walkLesson, type LessonResult } from './classroom.ts'
@@ -89,8 +89,12 @@ async function worker(dir: string, round: Provider, course: PublicCourse, resumi
   const student = reader('student', models.student)
   const judge = reader('judge', models.judge)
   const redact = (s: string) => judge.redact(student.redact(llm.maskKey(s, key)))
-  const env = { LLM_PROVIDER: models.teacher.provider, LLM_API_KEY: key, LLM_MODEL: models.teacher.model,
-    LLM_BASE_URL: base.href, LLM_BUDGET_YUAN: '1000000' }
+  // 经中转站的 DeepSeek 用产品支持的旧式启动设置（DEEPSEEK_API_KEY + DEEPSEEK_BASE_URL）：服务商仍是 DeepSeek，思考开关照常下发
+  const viaRelay = models.teacher.provider === 'deepseek' && !cacheOnly && liveRelay() !== undefined
+  const env = viaRelay
+    ? { DEEPSEEK_API_KEY: key, DEEPSEEK_BASE_URL: base.href, LLM_MODEL: models.teacher.model, LLM_BUDGET_YUAN: '1000000' }
+    : { LLM_PROVIDER: models.teacher.provider, LLM_API_KEY: key, LLM_MODEL: models.teacher.model,
+      LLM_BASE_URL: base.href, LLM_BUDGET_YUAN: '1000000' }
   const trace = createGzip({ level: 3 })
   const writing = pipeline(trace, createWriteStream(join(dir, filename), { flags: 'wx', mode: 0o600 }))
   let raw: TeacherSample | undefined, warnings: string[] = []

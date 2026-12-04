@@ -12,9 +12,24 @@ export const astra: Selection = { provider: 'openai', model: 'gpt-6.2-astra' }
 export const terra: Selection = { provider: 'openai', model: 'gpt-6.1-terra' }
 const inputUsd = new Map([[astra.model, 8], [sol.model, 2], [terra.model, 1]])
 
+/**
+ * 中转站：只用于 DeepSeek 系列型号，必须同时设置 EVAL_RELAY_BASE_URL 和 EVAL_RELAY_API_KEY 才启用。
+ * 中转站的实际扣费以它自己的账单为准；这里按官方 deepseek-flash 的价目估算，只用来卡评测预算。
+ */
+export function liveRelay(env: NodeJS.ProcessEnv = process.env): { key: string; base: URL } | undefined {
+  const url = env.EVAL_RELAY_BASE_URL?.trim()
+  const key = env.EVAL_RELAY_API_KEY?.trim()
+  if (!url && !key) return undefined
+  if (!url || !key) throw new Error('中转站要同时设置 EVAL_RELAY_BASE_URL 和 EVAL_RELAY_API_KEY')
+  const base = new URL(url)
+  if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) throw new Error('中转站地址只能是不带凭证和参数的 https 地址')
+  return { key, base }
+}
+
 // 标准短上下文单价。以运营商返回的缓存读写用量结算，人民币换算沿用仓库口径。
 export function livePrice(s: Selection): llm.ModelPrice {
   if (s.provider === 'deepseek' && s.model === MODEL) return llm.DEFAULT_PRICES[MODEL]
+  if (s.provider === 'deepseek' && s.model.startsWith('deepseek-') && liveRelay()) return llm.DEFAULT_PRICES[MODEL]
   if (s.provider === 'openai') {
     const rate = inputUsd.get(s.model)
     if (rate) {
@@ -37,6 +52,8 @@ export function selectModel(provider: string | undefined, model: string | undefi
 export function liveConnection(s: Selection) {
   const env = new URL('../.env', import.meta.url)
   if (existsSync(env)) process.loadEnvFile(env)
+  const relay = s.provider === 'deepseek' ? liveRelay() : undefined
+  if (relay) return relay
   const key = (s.provider === 'openai' ? process.env.OPENAI_API_KEY : process.env.DEEPSEEK_API_KEY)?.trim()
   if (!key) throw new Error(`现场录制需要先设置 ${llm.PROVIDERS[s.provider].name} 密钥`)
   const official = new URL(llm.PROVIDERS[s.provider].baseUrl)

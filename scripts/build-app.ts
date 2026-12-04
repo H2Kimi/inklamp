@@ -5,18 +5,22 @@ import { pipeline } from 'node:stream/promises'
 import JSZip from 'jszip'
 import { connectModel, publicLesson, startBackend, Student } from '../e2e/host.ts'
 import { startModel } from '../e2e/fake-model.ts'
-import { scratch } from '../e2e/workspace.ts'
 import { PACKAGE_VERSION, PRODUCT_NAME } from '../packaging/product.ts'
-import { brandMac, brandWindows, makeInstaller, zipStagedApp } from './app-resources.ts'
+import { brandMac, brandWindows, makeInstaller, zipStagedApp, type NsisCompiler } from './app-resources.ts'
 import { buildWeb, runtimeFiles, runtimeManifest, webLicenses } from './build-portable.ts'
 import { filesUnder, isRuntimeSource, missingImports, TARGET_PLATFORMS, type Target } from './package-files.ts'
 import { downloadArchive, requireDiskSpace, watchDiskSpace } from './runtime-download.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const SCRATCH = join(ROOT, '.data', 'packaging')
-const DIST = join(ROOT, 'dist', 'app')
+const SCRATCH = resolve(process.env.INKLAMP_BUILD_TEMP || join(ROOT, '.data', 'packaging'))
+const DIST = resolve(process.env.INKLAMP_BUILD_OUTPUT || join(ROOT, 'dist', 'app'))
 const SHELL = join(ROOT, 'packaging', 'app')
 const PRODUCT = `${PRODUCT_NAME}-${PACKAGE_VERSION}`
+const ICON = join(SHELL, 'icons', 'icon.ico')
+const INSTALL_SCRIPT = join(SHELL, 'installer.nsi')
+const SETUP = `${PRODUCT}-win-x64-setup.exe`
+const MAIN_EXE = `${PRODUCT_NAME}.exe`
+const UNINSTALLER = '卸载.exe'
 
 export function stageApp(root: string, target: Target, webDist: string, destination: string): void {
   mkdirSync(destination, { recursive: true })
@@ -42,7 +46,8 @@ export function stageApp(root: string, target: Target, webDist: string, destinat
 
 /** 用构建机的 Node 运行包内入口。学生必须能登录、导入公共课并打开有审定稿的第一课。 */
 export async function smokeStart(app: string): Promise<void> {
-  const data = scratch('e2e-app-')
+  mkdirSync(SCRATCH, { recursive: true })
+  const data = mkdtempSync(join(SCRATCH, 'e2e-app-'))
   const cleanup = new AsyncDisposableStack()
   cleanup.defer(() => rmSync(data, { recursive: true, force: true }))
   try {
@@ -94,14 +99,18 @@ async function extractElectron(directory: string, target: Target): Promise<void>
   for (const { path, target } of links) symlinkSync(target, path)
 }
 
-async function nsisCompiler(scratch: string): Promise<string> {
+async function nsisCompiler(scratch: string): Promise<NsisCompiler> {
   const name = 'nsis-bundle-3.13.tar.gz'
   const archive = await downloadArchive(scratch, 'https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis%402.0.4', name, {
     sha256: 'c18e9ad9684cf4c5bbd7b768cbf1b056d40771d7bd9ae1b513346452decf89d2',
   })
-  execFileSync('tar', ['-xzf', archive, '-C', scratch], { stdio: 'inherit' })
+  const plugins = 'nsis-bundle/windows/Plugins/x86-unicode'
+  const systemCompiler = process.env.MAKENSIS
+  // 发行机用 apt 的编译器。发行版没有 nsisunz，只从已校验的工具包取这一枚 Unicode 插件。
+  execFileSync('tar', ['-xzf', archive, '-C', scratch, ...(systemCompiler ? [`${plugins}/nsisunz.dll`] : [])], { stdio: 'inherit' })
   rmSync(archive)
-  return join(scratch, 'nsis-bundle', process.platform === 'win32' ? 'makensis.cmd' : 'makensis')
+  if (systemCompiler) return { executable: systemCompiler, pluginDirectory: join(scratch, plugins) }
+  return { executable: join(scratch, 'nsis-bundle', process.platform === 'win32' ? 'makensis.cmd' : 'makensis') }
 }
 
 async function macSigner(scratch: string): Promise<(bundle: string) => void> {
@@ -122,6 +131,78 @@ async function macSigner(scratch: string): Promise<(bundle: string) => void> {
   }
 }
 
+async function stageWindows(directory: string, webDist: string, executable: string): Promise<void> {
+  const app = join(directory, 'app')
+  stageApp(ROOT, 'win-x64', webDist, app)
+  await smokeStart(app)
+  await extractElectron(directory, 'win-x64')
+  const stage = join(directory, 'stage')
+  rmSync(join(stage, 'resources', 'default_app.asar'), { force: true })
+  renameSync(app, join(stage, 'resources', 'app'))
+  brandWindows(join(stage, 'electron.exe'), executable, ICON)
+}
+
+async function prepareWindows(work: string, scratch: string): Promise<void> {
+  // 独占新目录，防止混用上次签名或清除使用者已有的文件。
+  mkdirSync(work)
+  try {
+    const unsigned = join(work, 'unsigned')
+    mkdirSync(unsigned)
+    const compiler = await nsisCompiler(scratch)
+    const file = join(unsigned, UNINSTALLER)
+    makeInstaller(compiler, '', join(scratch, 'export.exe'), INSTALL_SCRIPT, ICON, { mode: 'export', file })
+    if (!statSync(file).isFile()) throw new Error('NSIS 未交出卸载程序。')
+    await stageWindows(work, buildWeb(scratch), join(unsigned, MAIN_EXE))
+  } catch (error) {
+    rmSync(work, { recursive: true, force: true })
+    throw error
+  }
+}
+
+export async function packWindowsPayload(work: string, source: 'unsigned' | 'signed') {
+  const ready = join(work, `${PRODUCT}-${source}`)
+  const files = { payload: join(ready, 'inklamp.zip'), uninstaller: join(ready, UNINSTALLER) }
+  if (existsSync(ready)) return files
+
+  const stage = join(work, 'stage')
+  const manifest = JSON.parse(readFileSync(join(stage, 'resources/app/package.json'), 'utf8'))
+  if (manifest.version !== PACKAGE_VERSION || manifest.productName !== PRODUCT_NAME) throw new Error('打程序和打安装器的源码版本不一致。')
+  const inputs = join(work, source)
+  for (const name of [MAIN_EXE, UNINSTALLER]) {
+    if (!existsSync(join(inputs, name)) || !statSync(join(inputs, name)).isFile()) throw new Error(`缺少本次封装的文件：${name}`)
+  }
+
+  const partial = mkdtempSync(join(work, 'pack-'))
+  try {
+    copyFileSync(join(inputs, UNINSTALLER), join(partial, UNINSTALLER))
+    const packing = join(partial, 'stage')
+    // 压缩会逐个释放暂存文件。先独占整棵目录，压缩失败后须重新 prepare，避免重试打出缺文件的包。
+    renameSync(stage, packing)
+    renameSync(join(inputs, MAIN_EXE), join(packing, MAIN_EXE))
+    await zipStagedApp(packing, PRODUCT_NAME, join(partial, 'inklamp.zip'))
+    rmSync(packing, { recursive: true, force: true })
+    // 两份原件一起就绪。NSIS 失败后重试仍用同一对文件。
+    renameSync(partial, ready)
+    return files
+  } finally {
+    rmSync(partial, { recursive: true, force: true })
+  }
+}
+
+async function assembleWindows(work: string, scratch: string, source: 'unsigned' | 'signed'): Promise<void> {
+  const compiler = await nsisCompiler(scratch)
+  const { payload, uninstaller } = await packWindowsPayload(work, source)
+  const destination = mkdtempSync(join(DIST, 'setup-'))
+  try {
+    const partial = join(destination, SETUP)
+    makeInstaller(compiler, payload, partial, INSTALL_SCRIPT, ICON, { mode: 'embed', file: uninstaller })
+    renameSync(partial, join(DIST, SETUP))
+    console.log(`已生成 ${join(DIST, SETUP)}`)
+  } finally {
+    rmSync(destination, { recursive: true, force: true })
+  }
+}
+
 async function buildTarget(scratch: string, target: Target, webDist: string, signMac?: (bundle: string) => void) {
   requireDiskSpace(scratch)
   const directory = mkdtempSync(join(scratch, `${target}-`))
@@ -129,21 +210,15 @@ async function buildTarget(scratch: string, target: Target, webDist: string, sig
   let output = ''
   const partial = join(directory, 'release.part')
   try {
-    await extractElectron(directory, target)
-    requireDiskSpace(scratch)
     if (target === 'win-x64') {
-      rmSync(join(stage, 'resources', 'default_app.asar'), { force: true })
-      stageApp(ROOT, target, webDist, join(stage, 'resources', 'app'))
-      await smokeStart(join(stage, 'resources', 'app'))
-      const icon = join(SHELL, 'icons', 'icon.ico')
-      brandWindows(join(stage, 'electron.exe'), join(stage, `${PRODUCT_NAME}.exe`), icon)
+      await stageWindows(directory, webDist, join(stage, MAIN_EXE))
       const payload = join(directory, 'inklamp.zip')
       await zipStagedApp(stage, PRODUCT_NAME, payload)
       rmSync(stage, { recursive: true, force: true })
       try {
         const makensis = await nsisCompiler(directory)
-        makeInstaller(makensis, payload, partial, join(SHELL, 'installer.nsi'), icon)
-        output = join(DIST, `${PRODUCT}-win-x64-setup.exe`)
+        makeInstaller(makensis, payload, partial, INSTALL_SCRIPT, ICON)
+        output = join(DIST, SETUP)
       } catch (error) {
         requireDiskSpace(scratch)
         console.warn(`安装程序未生成，改为打包桌面版 ZIP。${error instanceof Error ? error.message : ''}`)
@@ -151,6 +226,7 @@ async function buildTarget(scratch: string, target: Target, webDist: string, sig
         output = join(DIST, `${PRODUCT}-win-x64-app.zip`)
       }
     } else {
+      await extractElectron(directory, target)
       const bundle = brandMac(stage, join(SHELL, 'icons', 'icon.icns'))
       const resources = join(bundle, 'Contents', 'Resources')
       rmSync(join(resources, 'default_app.asar'), { force: true })
@@ -176,17 +252,27 @@ async function buildTarget(scratch: string, target: Target, webDist: string, sig
 if (import.meta.main) {
   let scratch: string | undefined
   try {
-    const [platform] = process.argv.slice(2)
+    const [platform, phase, directory, mode, ...extra] = process.argv.slice(2)
     if (platform !== 'win' && platform !== 'mac') throw new Error('请用 npm run build:app:win 或 npm run build:app:mac。')
     mkdirSync(SCRATCH, { recursive: true })
     requireDiskSpace(SCRATCH)
     scratch = mkdtempSync(join(SCRATCH, 'app-'))
     mkdirSync(DIST, { recursive: true })
-    const webDist = buildWeb(scratch)
-    const signer = platform === 'mac' ? await macSigner(scratch) : undefined
-    // 先做较大的 Intel 版，避免占用 Apple 芯片版压缩成品的空间时再展开它。
-    const targets = platform === 'win' ? ['win-x64'] as const : ['darwin-x64', 'darwin-arm64'] as const
-    for (const target of targets) await buildTarget(scratch, target, webDist, signer)
+    if (platform === 'win' && phase === 'prepare' && directory && !mode && !extra.length) {
+      await prepareWindows(resolve(directory), scratch)
+    } else if (platform === 'win' && phase === 'installer' && directory && (mode === 'signed' || mode === 'unsigned') && !extra.length) {
+      await assembleWindows(resolve(directory), scratch, mode)
+    } else if (!phase || (platform === 'mac' && (phase === 'x64' || phase === 'arm64') && !directory)) {
+      const webDist = buildWeb(scratch)
+      if (platform === 'win') await buildTarget(scratch, 'win-x64', webDist)
+      else {
+        const signer = await macSigner(scratch)
+        if (phase !== 'arm64') await buildTarget(scratch, 'darwin-x64', webDist, signer)
+        if (phase !== 'x64') await buildTarget(scratch, 'darwin-arm64', webDist, signer)
+      }
+    } else {
+      throw new Error('分阶段用 win prepare 新目录、win installer 同一目录 signed 或 unsigned。Mac 可指定 x64 或 arm64。')
+    }
   } catch (error) {
     console.error(`桌面版构建失败。${error instanceof Error ? error.message : ''}`)
     process.exitCode = 1

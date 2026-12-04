@@ -2,6 +2,12 @@ Unicode true
 RequestExecutionLevel user
 Name "${PRODUCT_NAME}"
 OutFile "${OUTPUT}"
+; 第一遍交出完整卸载程序，第二遍把经审核返回的同一份原件交给 WriteUninstaller。
+!ifdef EXPORT_UNINSTALLER
+  !uninstfinalize `node -e "require('node:fs').copyFileSync(process.argv[1], process.env.INKLAMP_UNINSTALLER)" "%1"` = 0
+!else ifdef EMBED_UNINSTALLER
+  !uninstfinalize `node -e "require('node:fs').copyFileSync(process.env.INKLAMP_UNINSTALLER, process.argv[1])" "%1"` = 0
+!endif
 InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
 VIProductVersion "${PACKAGE_VERSION}.0"
 VIAddVersionKey /LANG=2052 "ProductName" "${PRODUCT_NAME}"
@@ -55,7 +61,9 @@ Section
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   SetCompress off
-  File /oname=inklamp.zip "${PAYLOAD}"
+  !ifndef EXPORT_UNINSTALLER
+    File /oname=inklamp.zip "${PAYLOAD}"
+  !endif
   SetCompress auto
   DetailPrint "正在安装 ${PRODUCT_NAME}…"
   ; 解压会保留旧文件。后端按文件名查找手机练习工具，旧版的带哈希文件名也会匹配。

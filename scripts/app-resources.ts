@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, createWriteStream, existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, renameSync, writeFileSync } from 'node:fs'
+import { copyFileSync, createWriteStream, existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, renameSync, utimesSync, writeFileSync } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -80,30 +80,44 @@ export function brandMac(stage: string, icon: string): string {
   return bundle
 }
 
-export function makeInstaller(makensis: string, payload: string, output: string, script: string, icon: string): void {
+export interface NsisCompiler {
+  executable: string
+  pluginDirectory?: string
+}
+
+export function makeInstaller(
+  compiler: string | NsisCompiler, payload: string, output: string, script: string, icon: string,
+  uninstaller?: { mode: 'export' | 'embed'; file: string },
+): void {
   const prefix = process.platform === 'win32' ? '/' : '-'
-  execFileSync(makensis, [
+  const { executable, pluginDirectory } = typeof compiler === 'string' ? { executable: compiler } : compiler
+  const defines = { PRODUCT_NAME, DESKTOP_ID, DESKTOP_PROFILE, PACKAGE_VERSION, PAYLOAD: payload, OUTPUT: output, ICON: icon }
+  execFileSync(executable, [
     `${prefix}INPUTCHARSET`, 'UTF8', `${prefix}NOCD`, `${prefix}V2`, `${prefix}WX`,
-    ...Object.entries({ PRODUCT_NAME, DESKTOP_ID, DESKTOP_PROFILE, PACKAGE_VERSION, PAYLOAD: payload, OUTPUT: output, ICON: icon })
-      .map(([key, value]) => `${prefix}D${key}=${value}`),
+    ...Object.entries(defines).map(([key, value]) => `${prefix}D${key}=${value}`),
+    ...(pluginDirectory ? [`${prefix}X!addplugindir /x86-unicode "${pluginDirectory}"`] : []),
+    ...(uninstaller ? [`${prefix}D${uninstaller.mode === 'export' ? 'EXPORT_UNINSTALLER' : 'EMBED_UNINSTALLER'}`] : []),
     script,
-  ], { stdio: 'inherit' })
+  ], { stdio: 'inherit', env: { ...process.env, INKLAMP_UNINSTALLER: uninstaller?.file } })
   if (!existsSync(output)) throw new Error('NSIS 未生成安装程序。')
 }
 
 /** 逐个文件写入 ZIP，保留权限和相对符号链接。读完即删除暂存文件，降低磁盘峰值。 */
 export async function zipStagedApp(stage: string, name: string, output: string): Promise<void> {
   const zip = new yazl.ZipFile()
+  const epoch = process.env.SOURCE_DATE_EPOCH
+  const timestamp = epoch ? { mtime: new Date(Number(epoch) * 1000) } : {}
   function add(directory: string, prefix: string) {
-    zip.addEmptyDirectory(prefix, { mode: lstatSync(directory).mode })
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const source = join(directory, entry.name)
-      const target = posix.join(prefix, entry.name)
-      if (entry.isSymbolicLink()) zip.addBuffer(Buffer.from(readlinkSync(source)), target, { mode: 0o120777, compress: false })
+    zip.addEmptyDirectory(prefix, { mode: lstatSync(directory).mode, ...timestamp })
+    for (const name of readdirSync(directory).sort()) {
+      const source = join(directory, name)
+      const target = posix.join(prefix, name)
+      const entry = lstatSync(source)
+      if (entry.isSymbolicLink()) zip.addBuffer(Buffer.from(readlinkSync(source)), target, { mode: entry.mode, compress: false, ...timestamp })
       else if (entry.isDirectory()) add(source, target)
       else if (entry.isFile()) {
-        const { mode, mtime, size } = lstatSync(source)
-        zip.addReadStreamLazy(target, { mode, mtime, size }, (callback) => {
+        const { mode, mtime, size } = entry
+        zip.addReadStreamLazy(target, { mode, mtime, size, ...timestamp }, (callback) => {
           void (async () => {
             const file = await readFile(source)
             await unlink(source)
@@ -119,4 +133,6 @@ export async function zipStagedApp(stage: string, name: string, output: string):
   zip.on('error', (error) => stream.destroy(error))
   zip.end()
   await completed
+  // NSIS 的 File 也会记录载荷 ZIP 本身的修改时间。
+  if (timestamp.mtime) utimesSync(output, timestamp.mtime, timestamp.mtime)
 }

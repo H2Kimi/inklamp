@@ -58,11 +58,19 @@
 | macOS（Apple 芯片） | `Inklamp-<版本>-mac-arm64.zip` | 解压后把 Inklamp 拖进「应用程序」 |
 | macOS（Intel） | `Inklamp-<版本>-mac-x64.zip` | 同上 |
 
-安装包还没有签名，第一次打开会被系统拦一下，放行方法见 [Windows 安装说明](docs/INSTALL-WINDOWS.md) 和 [macOS 安装说明](docs/INSTALL-MACOS.md)。
+第一次打开时如果看到系统提醒，请按对应的安装说明操作。[Windows 安装说明](docs/INSTALL-WINDOWS.md) · [macOS 安装说明](docs/INSTALL-MACOS.md)
 
 打开后先在首页「接上一个模型」：粘贴 Key 就行，能自动认出是哪家，支持 DeepSeek、通义千问、Kimi、智谱、豆包、硅基流动、OpenAI、Claude、Gemini、OpenRouter 和中转站。不想马上填 Key，也可以先点「看看示例课」。
 
 **花费**：读三套卷子大约几分钱，上一节课两三分钱，都算在你自己的 Key 上。设置页能看到花了多少，也能设上限。
+
+## 代码签名
+
+请先看下载页标明的签名状态。Windows 已签名版本可右键打开安装包的「属性 → 数字签名」，查看签名者 SignPath Foundation。[代码签名政策 / Code signing policy](CODE_SIGNING_POLICY.md)
+
+以下署名在申请通过后生效。
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 ## 从源码运行
 

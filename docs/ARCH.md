@@ -865,3 +865,9 @@ Hono + `@hono/node-server`，`node:sqlite`，数据在仓库根 `.data/`（`app.
 - `extract.mergePoints(client, papers, { firstMergeSamples: 3 })` 对首次归并独立采样，按题对共现和跨作答方式的方法词证据聚类。设为 1 时使用单次结果。省略时沿用原 `samples` 配置，产品默认为 1。课程已有考点时继续走增量路径。归并与拆分提示词分别为 `merge-points-v4`、`merge-split-v1`。
 - 首轮有多份有效回复时只用有效份数计算多数，一份有效时直接采用，全失败时抛出原错误。粒度检查与补救在首轮结果确定后执行。`MergeResult.calls` 按调用顺序返回，失败条目增加可选 `failed: true`，记录客户端已知费用。
 - 分析接口和持久化任务选项可传 `firstMergeSamples: 1 | 3 | 5`，任务日志列出各批归并调用和有效回复数。独立历史回包的比较、单次默认依据及现场验收命令见 [M4-C](M4C.md)。
+
+### 2026-12-04 · M4-E 桌面版发布与签名契约
+
+- 公开仓库的发行标签须为 `v` 加 `PACKAGE_VERSION`，指向 `main` 历史中的提交。手动运行使用同一标签，或使用正好位于该标签的 `main`。托管运行机生成 Windows x64 安装器、Mac Intel 和 Apple 芯片版 ZIP。完整 SHA-256 清单取自最终下载文件。工作流只创建草稿，正式发布由维护者确认。
+- `node scripts/build-app.ts win prepare <新目录>` 生成程序暂存树及 `unsigned/Inklamp.exe`、`unsigned/卸载.exe`。第一次 NSIS 编译用 `!uninstfinalize` 导出卸载原件。SignPath 分两次按 GitHub 构建产物编号受理请求。第一次返回的两个文件放进同一工作目录的 `signed/`。`win installer <目录> signed` 封装指定主程序并把指定卸载程序交回 NSIS，第二次请求签署安装器。缺配置用 `unsigned`。签名、封装或验签出错时中止。Windows 运行机实际安装后逐一核对两个原件的哈希，签名版还检查三个程序的发布者和签名有效性。
+- 阶段目录一次只用于一个版本和一种签名状态。压缩逐文件释放暂存空间，完整载荷与卸载原件一起就绪后可重试 NSIS。中途压缩失败须换新目录重新准备。原有 `npm run build:app:win`、`npm run build:app:mac` 和产物名沿用。Mac 也可按 `mac x64`、`mac arm64` 单独构建。`INKLAMP_BUILD_TEMP`、`INKLAMP_BUILD_OUTPUT` 可指定暂存与输出目录，默认仍为 `.data/packaging` 和 `dist/app`。[发布流程](../CONTRIBUTING.md#发布桌面版) · [代码签名政策](../CODE_SIGNING_POLICY.md)
