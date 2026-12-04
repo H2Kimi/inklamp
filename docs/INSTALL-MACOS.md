@@ -41,7 +41,7 @@
 在个人 Mac 上确认下载来源后，打开「终端」。输入 `xattr -dr com.apple.quarantine`，再加一个空格，把解压出的整个程序文件夹从访达拖进终端，按回车。下面的命令适用于解压在「下载」里的默认文件夹。
 
 ```sh
-xattr -dr com.apple.quarantine "$HOME/Downloads/Inklamp-0.1.0"
+xattr -dr com.apple.quarantine "$HOME/Downloads/Inklamp-0.5.0"
 ```
 
 这条命令只清除该文件夹及其中各文件的下载隔离属性。运行后回到访达，双击 `启动.command`。学校或公司管理的 Mac 若仍有拦截，请联系设备管理员。

@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 试跑：不要求版本标签，只构建、在 Windows 上试装，不建草稿
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,6 +52,7 @@ jobs:
         id: source
         env:
           CONFIGURED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail
           version=$(node --input-type=module -e "import { PACKAGE_VERSION } from './packaging/product.ts'; console.log(PACKAGE_VERSION)")
@@ -57,7 +63,10 @@ jobs:
             exit 1
           fi
           commit=$(git rev-parse HEAD)
-          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$commit"
+          # 试跑只验证构建和安装，不要求标签；正式发版的标签必须指向这次构建的提交
+          if [[ "$DRY_RUN" != true ]]; then
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$commit"
+          fi
           git merge-base --is-ancestor "$commit" refs/remotes/origin/main
           echo "SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)" >> "$GITHUB_ENV"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -201,6 +210,7 @@ jobs:
 
   draft:
     needs: [build, verify-windows]
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-24.04
     permissions:
       actions: read
