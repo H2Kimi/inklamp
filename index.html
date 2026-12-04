@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="为大学生期末考试/期初重考急救而生的AI辅助智能复习台：把往年卷、课件和笔记讲成一节一节的课。">
+<title>Inklamp 灯下 · 期末复习台</title>
+<style>
+:root{
+  --paper:#F8F7F4; --card:#FFFFFF; --ink:#1D1C1A; --soft:#56524B; --mute:#8A857C;
+  --line:#E6E2DA; --accent:#2C4F94; --accent-soft:rgba(44,79,148,.07);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --paper:#171614; --card:#1F1E1B; --ink:#ECE8E1; --soft:#B9B3A8; --mute:#8C867B;
+    --line:#2F2D29; --accent:#E99F4E; --accent-soft:rgba(233,159,78,.08); }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:64px 24px 96px}
+.serif{font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",STSong,serif}
+header .name{font-size:15px;letter-spacing:.04em;color:var(--soft)}
+header h1{font-size:40px;line-height:1.25;margin:10px 0 14px;font-weight:600;letter-spacing:.01em}
+header .motto{font-size:18px;letter-spacing:.08em;color:var(--soft);margin:0}
+header .lead{font-size:17px;margin:28px 0 0;max-width:680px}
+header .meta{font-size:13px;color:var(--mute);margin-top:14px}
+h2{font-size:22px;margin:72px 0 6px;font-weight:600}
+h2 + .sub{color:var(--soft);margin:0 0 20px}
+h3{font-size:17px;margin:0 0 6px;font-weight:600}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:1.2em}
+li{margin:4px 0}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+/* 一条路 */
+.road{display:grid;grid-template-columns:repeat(7,1fr);gap:0;margin:24px 0 8px;counter-reset:s}
+.road div{position:relative;padding:14px 10px 0;border-top:1.5px solid var(--line);font-size:14px}
+.road div::before{counter-increment:s;content:counter(s);position:absolute;top:-11px;left:10px;
+  width:20px;height:20px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);
+  font-size:11px;line-height:17px;text-align:center;color:var(--soft)}
+.road div.on{border-top-color:var(--accent)}
+.road div.on::before{border-color:var(--accent);color:var(--accent)}
+.road b{display:block;font-weight:600;margin-bottom:2px}
+.road span{color:var(--soft);font-size:13px;line-height:1.55;display:block}
+@media (max-width:720px){.road{grid-template-columns:1fr 1fr}.road div{margin-bottom:18px}}
+/* 功能块 */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card ul{padding-left:1.1em}
+.card li{font-size:15px}
+.wide{grid-column:1/-1}
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs td:first-child{color:var(--soft);white-space:nowrap}
+/* 程序 / 模型 分工 */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+@media (max-width:720px){.split{grid-template-columns:1fr}}
+.split .card.prog{border-color:var(--accent);background:var(--accent-soft)}
+.tag{display:inline-block;font-size:12px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+@media (max-width:720px){.figs{grid-template-columns:1fr 1fr}}
+.fig{border-top:1px solid var(--line);padding-top:12px}
+.fig .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.fig .k{font-size:13px;color:var(--soft);margin-top:4px}
+.next li{margin:6px 0}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:9px 18px;border-radius:10px;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#171614}}
+video{display:block;width:100%;border-radius:14px;border:1px solid var(--line);margin-top:40px;background:#171614}
+.shots{display:grid;gap:22px;margin-top:16px}
+.shots figure{margin:0}
+.shots img{display:block;width:100%;border-radius:12px;border:1px solid var(--line)}
+.shots figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+a{color:var(--accent)}
+footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="name">Inklamp · 灯下</div>
+  <h1 class="serif">把往年卷、课件和笔记，讲成一节一节的课</h1>
+  <p class="motto serif">悟已往之不谏，知来者之可追。</p>
+  <p class="lead">Inklamp 是为大学生期末考试/期初重考急救而生的AI辅助智能复习台。它先从你的资料里算出考什么，再按离考试还剩几天排出复习路线，然后由 AI 老师一节一节带你学；每段学完要过一道检查题才往下走。</p>
+  <div class="meta">开源（MIT）· Windows / macOS</div>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/H2Kimi/inklamp/releases/latest">下载</a>
+    <a class="btn" href="https://github.com/H2Kimi/inklamp">GitHub 仓库</a>
+  </div>
+  <video src="video/inklamp-promo.mp4" poster="video/poster.jpg" controls preload="none" playsinline></video>
+</header>
+
+<h2>和直接问 AI 有什么不同</h2>
+<p class="sub">聊天机器人能讲题，但不知道你考什么、学到哪、讲得对不对。Inklamp 把这几件事交给程序管。</p>
+<table class="vs">
+  <thead><tr><th></th><th>直接问 AI</th><th>Inklamp</th></tr></thead>
+  <tbody>
+    <tr><td>考什么</td><td>靠你自己判断</td><td>从往年卷和老师划的重点里统计考频，分成必考、重点、了解</td></tr>
+    <tr><td>先学什么</td><td>想到哪问到哪</td><td>按考试日期、每节课的分值和前置关系排好路线，0 基础先补基础课</td></tr>
+    <tr><td>学会没有</td><td>AI 说「懂了吗」，你说懂了</td><td>每段一道检查题，答错就拆成小步再练，过关才往下走</td></tr>
+    <tr><td>答案对不对</td><td>模型说了算</td><td>能算的题由程序算标准答案、判对错；图上的点和面积也由程序算</td></tr>
+    <tr><td>记不记得你</td><td>换个对话就忘了</td><td>记得你学过什么、哪里错过、问过什么，下节课会联系起来</td></tr>
+  </tbody>
+</table>
+
+<h2>看看界面</h2>
+<p class="sub">截图用的是随软件附带的示例课和公共课。</p>
+<div class="shots">
+  <figure><img src="images/home.png" alt="首页" loading="lazy"><figcaption>首页：明天要考的课换成考前三件事，其他课照常排</figcaption></figure>
+  <figure><img src="images/route.png" alt="复习路线" loading="lazy"><figcaption>复习路线：今晚、明天、往后几天各学哪几节</figcaption></figure>
+  <figure><img src="images/lesson.png" alt="课堂" loading="lazy"><figcaption>课堂：示例课的录制回放</figcaption></figure>
+  <figure><img src="images/plan.png" alt="计划" loading="lazy"><figcaption>计划：几门课一起考时，说清今天怎么分时间</figcaption></figure>
+</div>
+
+<h2>从建课到考试的一条路</h2>
+<p class="sub">一门课从头到尾大概是这样走的。</p>
+<div class="road">
+  <div><b>建课</b><span>填课名和考试日期，拖进资料</span></div>
+  <div><b>算考点</b><span>统计考频，确认考点树</span></div>
+  <div><b>排路线</b><span>今晚学什么、哪些先放</span></div>
+  <div><b>上课</b><span>一段一段讲，过关才往下</span></div>
+  <div><b>练习</b><span>同类题、往年原题、错题本</span></div>
+  <div><b>冲刺</b><span>限时模拟卷、自测单、一页纸</span></div>
+  <div><b>考后</b><span>看押中多少，没过转补考</span></div>
+</div>
+
+<h2>功能</h2>
+<p class="sub">通过AI智能体辅助制定最高效的复习计划，对症下药快速抢分。</p>
+<div class="grid">
+
+  <div class="card">
+    <h3>建课和读资料</h3>
+    <ul>
+      <li>往年卷、老师划的重点、课件、习题、笔记直接拖进来；没有往年卷也能用</li>
+      <li>照片和扫描件能识别；Word 里的公式能读出来（包括 WPS 存的文件）</li>
+      <li>考点按「考过几次 × 老师强调的程度」分成必考、重点、了解，考频由程序统计</li>
+      <li>考点树先给你看一眼、确认了再往下，不用先回答一堆问题</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>复习路线</h3>
+    <ul>
+      <li>按离考试还剩几天、每天能学多久，排出「今晚 / 明天 / 时间不够先放」</li>
+      <li>排的时候考虑前置关系：要学一节课，它依赖的课会一起提前</li>
+      <li>0 基础的同学会先上基础课（例如一元求导、偏导数）再进正课</li>
+      <li>任何一节都能点「要学」或「跳过」，路线当场重排；能按路线看，也能按章节看</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>AI 课堂</h3>
+    <ul>
+      <li>开场亮出一道你上传的往年原题，学完这节课再回来做它；课上讲过同一道题就换一组数字</li>
+      <li>每一段讲完出一道检查题，答对才往下；能不能往下由程序决定，不由模型决定</li>
+      <li>答错了不硬推：先拆成一步一步的小题，靠提示做对的不算独立掌握</li>
+      <li>讲到函数时直接画图：曲线、切线、交点、面积都由程序算，图是精确的</li>
+      <li>老师记得你之前学过、错过、问过什么，会说「联系前面：第 4 课」</li>
+      <li>每段能对上 B 站视频里讲这个点的片段；题目本身有问题可以作废换一道</li>
+      <li>觉得哪段讲得不对，点一下就记进问题清单，不打断上课</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>练习和错题</h3>
+    <ul>
+      <li>116 类数字随机变的同类题，答案由程序算；覆盖线代、概率、高数上下、大学物理（核对单位）、经济学，以及计网、数字逻辑、操作系统、数据结构、数据库、会计里能算的题</li>
+      <li>8 类编程题（C 和 Python），在本机沙箱里真的运行判分</li>
+      <li>往年原题先看答案和思路再自己判；大题可以拍照交上来</li>
+      <li>错题本带助教，可以「引导我想」，也可以「直接讲」</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>考前冲刺和考后</h3>
+    <ul>
+      <li>限时模拟卷：全屏考场、交卷判分、逐题复盘</li>
+      <li>自测单：考前过一遍，哪里还不会一眼看出来</li>
+      <li>能打印的一页纸</li>
+      <li>考前 24 小时：首页换成复测顽固错题、自测单（开卷换成一页纸）、必考题「第一步」快看，新课先收起来</li>
+      <li>考完记一下考了什么，看押中多少；没过的话一键转成补考复习</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>离线和分享</h3>
+    <ul>
+      <li>下载离线练习包发到手机上，断网也能做，做完把成绩带回电脑</li>
+      <li>换电脑时把全部学习记录备份成一个文件，在新电脑恢复</li>
+      <li>课程包可以发给同学，导入就能直接上课，不用再花钱分析</li>
+    </ul>
+  </div>
+
+  <div class="card wide">
+    <h3>自带公共课<span class="tag">导入就能上课</span></h3>
+    <p class="muted small">课程内容由本项目自编，不含任何真题原文。</p>
+    <table>
+      <thead><tr><th>课程</th><th class="num">章</th><th class="num">课</th></tr></thead>
+      <tbody>
+        <tr><td>高等数学（上）</td><td class="num">7</td><td class="num">17</td></tr>
+        <tr><td>大学物理（上）</td><td class="num">11</td><td class="num">17</td></tr>
+        <tr><td>中国近现代史纲要</td><td class="num">9</td><td class="num">15</td></tr>
+        <tr><td>高等数学（下）</td><td class="num">5</td><td class="num">13</td></tr>
+        <tr><td>概率论与数理统计</td><td class="num">6</td><td class="num">13</td></tr>
+        <tr><td>线性代数</td><td class="num">4</td><td class="num">10</td></tr>
+        <tr><td><b>合计</b></td><td class="num"><b>42</b></td><td class="num"><b>85</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2>模型和安装</h2>
+<div class="grid">
+  <div class="card">
+    <h3>模型自己选</h3>
+    <ul>
+      <li>粘贴 Key 就能自动认出是哪家：DeepSeek、通义千问、Kimi、智谱、豆包、硅基流动、OpenAI、Claude、Gemini、OpenRouter 和中转站</li>
+      <li>也能用本机的 Ollama、LM Studio、llama.cpp，把便宜的活交给本机模型</li>
+      <li>读三套卷子大约几分钱，上一节课两三分钱；设置页能看花了多少、设上限</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>安装</h3>
+    <p>Windows 10/11 安装包、macOS（Apple 芯片和 Intel）App，也有解压即用的便携版。打开后在首页粘贴 Key 就能开始；不想马上填 Key，可以先看示例课。</p>
+  </div>
+</div>
+
+<h2>安静的界面</h2>
+<ul>
+  <li>浅色是暖白纸面配墨蓝，深色是暖黑底配琥珀色，只在关键处用强调色</li>
+  <li>界面不放多余说明，让布局自己说话；首页空着时只有一句「悟已往之不谏，知来者之可追」</li>
+  <li>切换时有连续的动画：标签和侧栏的选中框会滑到新位置，路线重排时每节课从旧位置移到新位置；系统开了「减弱动态效果」就只淡入淡出</li>
+  <li>公式用正规排版，可以一键复制成 LaTeX</li>
+</ul>
+
+<h2>现在到哪了</h2>
+<div class="figs">
+  <div class="fig"><div class="v">85 / 85</div><div class="k">公共课全部课时能从头上到尾，卡死 0 次</div></div>
+  <div class="fig"><div class="v">2.3 秒</div><div class="k">课堂里老师开口的等待（原来 7.2 秒）</div></div>
+  <div class="fig"><div class="v">0</div><div class="k">10 类模拟学生上课时的违规次数</div></div>
+  <div class="fig"><div class="v">1327</div><div class="k">自动测试，全部通过</div></div>
+</div>
+<p class="muted small" style="margin-top:10px">前三项是用 GPT 当老师测的。另有一套端到端检查，用真实后端和浏览器走完学生从建课到考后的主流程，每次提交都跑。</p>
+
+<h3 style="margin-top:36px">接下来</h3>
+<ul class="next">
+  <li>Windows 和 macOS 真机实测，安装包签名</li>
+  <li>收集真实学生的使用反馈</li>
+</ul>
+<h3 style="margin-top:24px">暂时不做</h3>
+<ul class="next muted">
+  <li>没有 Key 也能上课：配置 Key 是用开源项目的人应该会的事</li>
+  <li>继续扩充科目、课程市场：先把讲得对做扎实</li>
+  <li>手机独立版：要托管后端，不适合开源项目</li>
+</ul>
+
+<footer>Inklamp 灯下 · <a href="https://github.com/H2Kimi/inklamp">GitHub</a> · MIT 许可 · 这页写于 2026-12-03</footer>
+</main>
+</body>
+</html>
